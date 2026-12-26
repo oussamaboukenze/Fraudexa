@@ -215,3 +215,38 @@ jobs:
         run: |
           docker push "$IMAGE"
           echo "Image publiée : \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # develop va dans dev. main va dans recette, puis dans prod après une validation manuelle.
+  # Tant que le serveur n'existe pas, la variable DOMAINE est vide et rien n'est déployé.
+  deploiement:
+    name: Déploiement (${{ github.ref_name == 'main' && 'recette' || 'dev' }})
+    needs: images
+    if: vars.DOMAINE != '' && github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.ref_name == 'main' && 'recette' || 'dev' }}
+    env:
+      ENVIRONNEMENT: ${{ github.ref_name == 'main' && 'recette' || 'dev' }}
+    steps: &deployer
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nouvelle version
+        run: |
+          umask 077 && echo "$ACCES" > "$RUNNER_TEMP/kube.yaml"
+          KUBECONFIG="$RUNNER_TEMP/kube.yaml" bash k8s/deployer.sh "$ENVIRONNEMENT" "$GITHUB_SHA"
+        env:
+          ACCES: ${{ secrets.KUBECONFIG }}
+      - name: L'application répond
+        run: curl -fsS --retry 10 --retry-all-errors --retry-delay 3 -o /dev/null "https://$ENVIRONNEMENT.${{ vars.DOMAINE }}/"
+
+  production:
+    name: Déploiement (prod)
+    needs: deploiement
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: prod  # GitHub attend ici l'accord du propriétaire.
+    env:
+      ENVIRONNEMENT: prod
+    steps: *deployer

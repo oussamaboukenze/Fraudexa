@@ -1,0 +1,9 @@
+# K3s installe lui-même les outils décrits par les objets HelmChart.
+resources: [prometheus.yaml, journaux.yaml]
+configMapGenerator:
+  - name: tableau-fraudexa
+    namespace: monitoring
+    files: [tableau.json]
+    options:
+      disableNameSuffixHash: true
+      labels: {grafana_dashboard: "1"}  # Grafana charge tout seul ce tableau de bord.

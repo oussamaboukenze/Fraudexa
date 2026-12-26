@@ -1,0 +1,6 @@
+namespace: recette
+resources: [../base]
+patches:
+  - target: {kind: Ingress}
+    patch: |
+      - {op: replace, path: /spec/rules/0/host, value: recette.fraudexa.localhost}

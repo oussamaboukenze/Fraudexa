@@ -1,0 +1,71 @@
+# StatefulSet : la base garde son disque, même si son conteneur est remplacé.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70  # Utilisateur « postgres » de l'image.
+        fsGroup: 70
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: db
+          image: postgres:17-alpine
+          env:
+            - {name: POSTGRES_DB, value: fraudexa}
+            - {name: POSTGRES_USER, value: fraudexa}
+            - {name: PGDATA, value: /donnees/pg}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db, key: password}
+          ports:
+            - {name: pg, containerPort: 5432}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, fraudexa, -d, fraudexa]}
+          livenessProbe:
+            exec: {command: [pg_isready, -U, fraudexa, -d, fraudexa]}
+            initialDelaySeconds: 30
+          resources:
+            requests: {cpu: 50m, memory: 100Mi}
+            limits: {memory: 300Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: donnees, mountPath: /donnees}
+            - {name: tmp, mountPath: /tmp}
+            - {name: tmp, mountPath: /var/run/postgresql}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: donnees
+      spec:
+        accessModes: [ReadWriteOnce]
+        volumeMode: Filesystem
+        resources:
+          requests: {storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  clusterIP: None
+  selector: {app: db}
+  ports:
+    - {name: pg, port: 5432}
