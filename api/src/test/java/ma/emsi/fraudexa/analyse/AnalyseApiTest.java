@@ -19,6 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -155,9 +157,36 @@ class AnalyseApiTest {
 
     @Test
     void laRacineSertLaPageDAccueil() throws Exception {
-        mvc.perform(get("/"))
+        var reponse = mvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("index.html"));
+                .andExpect(forwardedUrl("index.html"))
+                .andReturn().getResponse();
+        assertThat(reponse.getHeader("Content-Security-Policy"))
+                .contains("default-src 'self'").contains("script-src 'self'").contains("frame-ancestors 'none'");
+        assertThat(reponse.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(reponse.getHeader("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(reponse.getHeader("Referrer-Policy")).isEqualTo("no-referrer");
+    }
+
+    @Test
+    void lesReponsesApiNeSontPasMisEnCache() throws Exception {
+        var reponse = mvc.perform(get("/api/statistiques"))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(reponse.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(reponse.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+    }
+
+    @Test
+    void refuseUnCorpsTropVolumineuxSansLeRecopier() throws Exception {
+        String canari = "CORPS_TROP_GRAND_5e1a";
+        String corps = "{\"message\":\"" + canari + "a".repeat(17000) + "\"}";
+        mvc.perform(post("/api/analyses").contentType(MediaType.APPLICATION_JSON).content(corps))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Requête trop volumineuse"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.detail").value("Le corps de la requête dépasse la taille maximale autorisée."))
+                .andExpect(content().string(not(containsString(canari))));
     }
 
     @ParameterizedTest

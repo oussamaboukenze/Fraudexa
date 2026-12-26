@@ -27,7 +27,7 @@ module.exports = defineConfig({
     { name: "mobile", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } }
   ],
   webServer: {
-    command: `"${java}" -jar target/fraudexa-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=${port} --spring.datasource.url=jdbc:h2:mem:tests-web`,
+    command: `"${java}" -jar target/fraudexa-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=${port} --spring.datasource.url=jdbc:h2:mem:tests-web --fraudexa.limites.analyses-par-minute=1000 --fraudexa.limites.avis-par-minute=1000`,
     url: `http://127.0.0.1:${port}/actuator/health`,
     reuseExistingServer: false,
     timeout: 60000

@@ -14,7 +14,12 @@ class NormalisationTest {
             "'3AFAK KHLESS DABA', '3afak khless daba'",
             "'AUJOURD’HUI', 'aujourd''hui'",
             "'envoyez  votre\tcode', 'envoyez votre code'",
-            "'ur\u200bgent', 'urgent'"
+            "'ur\u200bgent', 'urgent'",
+            "'مَدْرَسَة', 'مدرسه'",
+            "'عَلَى', 'علي'",
+            "'إِلَى آخِرِ', 'الي اخر'",
+            "'مُؤْمِنٌ', 'مومن'",
+            "'مُسْتَشْفًى', 'مستشفي'"
     })
     void normaliseAccentsArabeEspacesEtCasse(String entree, String attendu) {
         assertThat(Normalisation.normaliser(entree)).isEqualTo(attendu);

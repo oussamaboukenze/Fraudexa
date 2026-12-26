@@ -122,7 +122,7 @@ class SuiviAnalyseApiTest {
         String id = analyser(canari + " envoyez votre code http://" + canari + ".example").get("id").asString();
         var analyse = jdbc.queryForMap("select * from analyses where id = ?", UUID.fromString(id));
         var signaux = jdbc.queryForList("select * from signaux where analyse_id = ?", UUID.fromString(id));
-        assertThat(analyse).hasSize(7);
+        assertThat(analyse).hasSize(8);
         assertThat(signaux).hasSize(2);
         assertThat((analyse.toString() + signaux).toLowerCase()).doesNotContain(canari.toLowerCase());
     }

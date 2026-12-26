@@ -33,19 +33,30 @@ public class RegleLienSuspect implements Regle {
     }
 
     private boolean suspect(String domaine) {
+        if (domaine.isEmpty()) {
+            return false;
+        }
         if (raccourcisseurs.stream().anyMatch(connu -> appartient(domaine, connu))) {
             return true;
         }
+        // Quelques substitutions courantes, sans calcul de similarité complexe.
+        String simplifie = domaine.replace('0', 'o').replace('1', 'l').replace('3', 'e');
         for (String marque : marques.stringPropertyNames()) {
-            // Quelques substitutions courantes, sans calcul de similarité complexe.
-            String simplifie = domaine.replace('0', 'o').replace('1', 'l').replace('3', 'e');
             boolean officiel = Arrays.stream(marques.getProperty(marque).split("\\|"))
-                    .anyMatch(connu -> appartient(domaine, connu));
-            if (simplifie.replace("-", "").contains(marque) && !officiel) {
+                    .anyMatch(connu -> appartient(domaine, connu) || appartient(simplifie, connu));
+            if (!officiel && imiteMarque(simplifie, marque)) {
                 return true;
             }
         }
         return false;
+    }
+
+    // La marque doit être une étiquette entière du domaine, ou un mot séparé par un tiret :
+    // « paypal-secure.example » et « pay-pal.example » sont suspects, « notpaypal.example » non.
+    private boolean imiteMarque(String domaineSimplifie, String marque) {
+        List<String> etiquettesSansTirets = Arrays.asList(domaineSimplifie.replace("-", "").split("\\."));
+        List<String> mots = Arrays.asList(domaineSimplifie.split("[.-]"));
+        return etiquettesSansTirets.contains(marque) || mots.contains(marque);
     }
 
     private boolean appartient(String domaine, String connu) {

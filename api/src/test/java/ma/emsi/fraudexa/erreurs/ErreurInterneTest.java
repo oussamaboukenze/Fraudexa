@@ -1,5 +1,6 @@
 package ma.emsi.fraudexa.erreurs;
 
+import jakarta.persistence.OptimisticLockException;
 import ma.emsi.fraudexa.analyse.AnalyseRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -39,5 +42,18 @@ class ErreurInterneTest {
                 .andExpect(status().isInternalServerError()).andReturn().getResponse();
         assertThat(reponse.getContentAsString(StandardCharsets.UTF_8)).doesNotContain(canari);
         assertThat(sortie.getAll()).contains("java.lang.IllegalStateException").doesNotContain(canari);
+    }
+
+    @Test
+    void unConflitDeModificationRenvoie409SansFuite() throws Exception {
+        when(analyses.save(any())).thenThrow(new OptimisticLockException("détail interne"));
+        mvc.perform(post("/api/analyses").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Bonjour\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflit de modification"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").value(
+                        "Ce résultat a été modifié simultanément. Rechargez-le puis réessayez."));
     }
 }

@@ -17,8 +17,12 @@ test.beforeEach(async ({ page }) => {
 
 test("accueil, ressources locales et rappel permanent", async ({ page }, testInfo) => {
   const erreurs = [];
+  const erreursConsole = [];
   const origines = [];
   page.on("pageerror", erreur => erreurs.push(erreur.message));
+  page.on("console", message => {
+    if (message.type() === "error") erreursConsole.push(message.text());
+  });
   page.on("request", requete => origines.push(new URL(requete.url()).origin));
   await page.reload();
   await expect(page).toHaveTitle("Fraudexa — Vérifiez avant d’agir");
@@ -28,6 +32,7 @@ test("accueil, ressources locales et rappel permanent", async ({ page }, testInf
   await expect(page.locator("#character-count")).toHaveText("0 / 1 000");
   await expect(page.locator(".permanent-notice")).toContainText("Fraudexa donne un avis, pas une garantie.");
   expect(erreurs).toEqual([]);
+  expect(erreursConsole).toEqual([]);
   expect(origines.every(origine => origine === new URL(page.url()).origin)).toBeTruthy();
   // Le bandeau ne doit pas recouvrir le titre du formulaire.
   await page.locator("#editor-title").click({ trial: true });
@@ -43,6 +48,10 @@ test("exemple darija : vraie API, 60, ELEVE et trois raisons", async ({ page }, 
   await expect(page.locator("#score-value")).toHaveText("60");
   await expect(page.locator("#risk-level")).toHaveText("ÉLEVÉ");
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuenow", "60");
+  // La jauge se remplit réellement malgré la politique de sécurité (style autorisé via CSSOM).
+  await expect.poll(async () => page.locator("#risk-fill").evaluate(
+    element => element.getBoundingClientRect().height / element.parentElement.clientHeight
+  )).toBeGreaterThan(0.5);
   await expect(page.locator("#signals-list li")).toHaveText([
     "Présence d'un lien.", "Demande de paiement.", "Incitation à agir dans l'urgence."
   ]);

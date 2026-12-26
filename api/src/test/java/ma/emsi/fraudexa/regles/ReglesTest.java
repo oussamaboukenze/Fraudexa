@@ -57,7 +57,9 @@ class ReglesTest {
                 Arguments.of("gain", "fr", "Un revenu garanti sans travailler", 25),
                 Arguments.of("gain", "ar", "لقد ربحت جائزة", 25),
                 Arguments.of("gain", "darija-latin", "Rbe7ti cadeau", 25),
-                Arguments.of("gain", "darija-arabe", "فلوس بلا خدمة", 25)
+                Arguments.of("gain", "darija-arabe", "فلوس بلا خدمة", 25),
+                Arguments.of("lien", "fr", "Consultez HTTPS://SUIVI.EXAMPLE/colis", 20),
+                Arguments.of("lienSuspect", "fr", "Consultez WWW.BIT.LY/fictif", 25)
         );
     }
 
@@ -98,9 +100,23 @@ class ReglesTest {
     @ParameterizedTest
     @ValueSource(strings = {"https://paypal.com", "https://aide.paypal.com/aide",
             "https://laposte.fr", "https://attijariwafabank.com", "https://suivi.example",
-            "https://suivi.example/paypal", "https://bit.ly.example"})
+            "https://suivi.example/paypal", "https://bit.ly.example",
+            "https://notpaypal.example", "https://myameli.example"})
     void neConfondPasDomaineCheminEtSousDomaine(String message) {
         assertThat(REGLES.get("lienSuspect").evaluer(message)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HTTPS://SUIVI.EXAMPLE/colis", "Consultez WWW.EXAMPLE.ORG/page"})
+    void lesLiensSontReconnusSansTenirCompteDeLaCasse(String message) {
+        assertThat(REGLES.get("lien").evaluer(message)).isPresent();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Consultez WWW.BIT.LY/Fictif", "Bit.LY/fictif",
+            "Regardez ICI : HTTP://PayPal-Securite.Example"})
+    void lesLiensSuspectsSontReconnusSansTenirCompteDeLaCasse(String message) {
+        assertThat(REGLES.get("lienSuspect").evaluer(message)).isPresent();
     }
 
     @ParameterizedTest

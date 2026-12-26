@@ -12,6 +12,8 @@ L'application contient Spring Boot, sept règles, une base de données, la page 
 française à la racine `/` et `GET /actuator/health`. L'analyse fonctionne en mode
 `DEGRADE` (règles seules). Le **résultat** est enregistré : on peut le consulter,
 donner un avis et voir des statistiques. Le **message** n'est jamais enregistré.
+Les résultats de plus de 30 jours sont purgés automatiquement par défaut, et l'API
+est protégée par un plafond de taille, une limitation de débit et des en-têtes de sécurité.
 
 1. **Réalisé :** API et règles.
 2. **Réalisé :** page web française, utilisable au clavier et adaptée au mobile.
@@ -100,6 +102,11 @@ déploiement se lisent dans les variables d'environnement :
 | `DB_URL` | fichier H2 `api/data/fraudexa` | Adresse JDBC de la base |
 | `DB_USER` | `sa` | Utilisateur de la base |
 | `DB_PASSWORD` | vide | Mot de passe de la base, à ne jamais versionner |
+| `LIMITE_CORPS_OCTETS` | `16384` | Taille maximale d'un corps JSON en octets (`413` au-delà) |
+| `LIMITE_ANALYSES_PAR_MINUTE` | `30` | Analyses `POST` par minute et par adresse IP (`0` désactive) |
+| `LIMITE_AVIS_PAR_MINUTE` | `60` | Avis `PUT` par minute et par adresse IP (`0` désactive) |
+| `RETENTION_JOURS` | `30` | Âge de purge des résultats en jours (`0` désactive la purge) |
+| `PURGE_CRON` | `0 0 3 * * *` | Planification quotidienne de la purge |
 
 `.env.example` documente ces variables. **Spring ne charge pas automatiquement les
 fichiers `.env`.** Définir les variables dans le terminal avant le démarrage :
@@ -138,17 +145,24 @@ $env:DB_PASSWORD = 'le-mot-de-passe-choisi'
 ```
 
 Flyway crée les tables au démarrage avec
-`src/main/resources/db/migration/V1__creer_analyses.sql`, identique pour les deux
-bases. Hibernate vérifie ensuite que les tables correspondent au code. Une migration
-déjà appliquée ne se modifie pas : ajouter un fichier `V2__...sql`.
+`src/main/resources/db/migration/V1__creer_analyses.sql` et ajoute la colonne
+`version` avec `V2__ajouter_version_analyse.sql`, identiques pour les deux bases.
+Hibernate vérifie ensuite que les tables correspondent au code. Une migration
+déjà appliquée ne se modifie pas : ajouter un fichier `V3__...sql`.
 
 | Table | Contenu |
 | --- | --- |
-| `analyses` | Identifiant, date, score, niveau, mode, version du modèle, avis (vide, vrai ou faux) |
+| `analyses` | Identifiant, date, score, niveau, mode, version du modèle, avis (vide, vrai ou faux), `version` (verrou optimiste) |
 | `signaux` | Raisons fixes de chaque analyse, dans leur ordre d'affichage |
 
+Par défaut, une purge planifiée chaque nuit supprime les analyses de plus de
+30 jours et leurs signaux (`RETENTION_JOURS=30`, `0` désactive la purge). Deux
+modifications simultanées du même avis ne s'écrasent pas silencieusement : la
+seconde reçoit `409`.
+
 Si la base est inaccessible au démarrage, l'application ne démarre pas. Si elle tombe
-ensuite, l'analyse répond `500`. Les résultats ne sont pas supprimés automatiquement.
+ensuite, l'analyse répond `500`. Les résultats ne sont pas supprimés automatiquement
+en cas de panne.
 
 ## Page web
 
@@ -183,6 +197,10 @@ ensuite, l'analyse répond `500`. Les résultats ne sont pas supprimés automati
   a pas de compte utilisateur.
 - « Les analyses enregistrées » affiche uniquement des totaux. Si les statistiques sont
   indisponibles, la section disparaît sans gêner l'analyse.
+- Toutes les réponses portent une `Content-Security-Policy` stricte (`default-src 'self'`,
+  `script-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY` et `Referrer-Policy: no-referrer`. Les réponses `/api/` ne sont pas
+  mises en cache (`Cache-Control: no-store`).
 
 ## API
 
@@ -256,7 +274,9 @@ scientifique de la précision.
 Les erreurs sont des Problem Details RFC 9457 en français, avec le type de
 contenu `application/problem+json`, sans message soumis ni trace technique.
 Une entrée invalide donne `400`, une route inconnue `404`, un mauvais type de
-contenu `415`. Exemple de champs d'une erreur de validation :
+contenu `415`. Un identifiant d'analyse qui n'est pas un UUID donne aussi `404`.
+Un conflit de modification simultanée d'un avis donne `409` avec le titre
+« Conflit de modification ». Exemple de champs d'une erreur de validation :
 
 ```json
 {
@@ -272,12 +292,26 @@ Le champ `type` peut être omis par Spring : sa valeur implicite est alors
 `GET /actuator/health` renvoie `"status":"UP"` si le service et sa base fonctionnent.
 C'est le seul endpoint Actuator exposé ; les détails internes sont masqués.
 
+### Protections des requêtes
+
+- Un corps JSON dépassant `LIMITE_CORPS_OCTETS` (16 Kio par défaut) est refusé avant
+  lecture complète par l'application avec `413` « Requête trop volumineuse », même si
+  l'en-tête `Content-Length` est absent (lecture plafonnée dans le filtre).
+- Les écritures sont limitées par fenêtre fixe d'une minute et par adresse IP :
+  `30` analyses `POST` et `60` avis `PUT` par défaut. Au-delà : `429` « Trop de requêtes »
+  avec `Retry-After: 60`. La limite se règle par variable d'environnement ; `0` la désactive.
+- Les réponses `413` et `429` sont des Problem Details fixes ; elles ne recopient jamais
+  le corps reçu ni le message. Le compteur de débit reste en mémoire, sans journaliser
+  d'adresse IP. Si le service est placé derrière un proxy, `X-Forwarded-For` n'est pas
+  utilisé : tous les clients seraient comptés sous l'adresse du proxy.
+
 ## Règles et limites connues
 
 La normalisation unifie la casse, retire les accents, les diacritiques arabes,
-le tatweel et les caractères de formatage, puis regroupe les espaces. Les
-lexiques sont chargés en UTF-8 et normalisés de la même façon que les messages.
-Tous les lexiques sont consultés, ce qui permet un mélange de langues.
+le tatweel et les caractères de formatage, unifie les variantes de lettres arabes
+(`أ إ آ ٱ` → `ا`, `ى` → `ي`, `ة` → `ه`, `ؤ` → `و`, `ئ` → `ي`), puis regroupe les
+espaces. Les lexiques sont chargés en UTF-8 et normalisés de la même façon que les
+messages. Tous les lexiques sont consultés, ce qui permet un mélange de langues.
 
 Chaque règle compte **une seule fois**, même si plusieurs mots correspondent.
 Les raisons sont des textes fixes en français, jamais des extraits du message.
@@ -306,12 +340,17 @@ Le score est la somme plafonnée à 100. `FAIBLE` couvre 0–29, `SUSPECT` 30–
   L'exemple imposé donne ainsi **20 + 25 + 15 = 60**, avec exactement trois raisons.
 - Les mots contenus dans les liens ne déclenchent pas les règles textuelles.
   Les liens HTTP(S), `www.` et certains domaines sans protocole sont repérés
-  par une expression régulière, qui n'est pas un analyseur exhaustif d'URL.
+  sans tenir compte de la casse par une expression régulière, qui n'est pas un
+  analyseur exhaustif d'URL.
 - Les domaines de marque et les raccourcisseurs sont une petite liste locale.
   Les domaines et sous-domaines officiels répertoriés ne déclenchent pas la règle
   d'imitation, mais un lien officiel n'est pas une garantie de sécurité.
-  Quelques substitutions (`0/o`, `1/l`, `3/e`) et tirets sont reconnus ; les
-  homographes Unicode, toutes les fautes et toutes les marques ne le sont pas.
+  Quelques substitutions (`0/o`, `1/l`, `3/e`) et tirets sont reconnus. Une marque
+  n'est cherchée que comme étiquette entière du domaine ou mot séparé par un tiret :
+  `paypal-securite.example` et `pay-pal.example` sont signalés, `notpaypal.example`
+  et `myameli.example` ne le sont plus. En contrepartie, une imitation collée comme
+  `paypalsecurite.example`, les homographes Unicode et toutes les marques ne sont
+  pas reconnus.
 - L'orthographe de la darija est très variable. Les variantes absentes des
   lexiques, les conjugaisons, les formulations indirectes, les citations et
   l'ironie peuvent échapper aux règles ou produire des faux positifs.
@@ -333,6 +372,12 @@ n'utilisent ni la valeur refusée ni le texte de l'exception.
 Un lien trouvé dans un message n'est jamais ouvert, téléchargé ou résolu : seules
 une expression régulière et `URI.getHost()` examinent sa syntaxe localement.
 
+Les réponses API portent `Cache-Control: no-store` et les en-têtes de sécurité décrits
+plus haut. Le filtre de protection plafonne le corps lu en mémoire (16 Kio par défaut)
+sans le conserver, et le compteur de débit par adresse IP reste en mémoire sans être
+journalisé. Les résultats enregistrés sont supprimés après 30 jours par défaut ; réduire
+`RETENTION_JOURS` ou laisser `0` ne conviendra donc pas si vous voulez les conserver.
+
 Les tests utilisent un marqueur fictif pour vérifier son absence des réponses et
 de la sortie des journaux, y compris pour des entrées trop longues ou mal formées.
 Un test relit aussi les deux tables et vérifie que ce marqueur n'y figure pas.
@@ -344,15 +389,17 @@ api/
   pom.xml                         Dépendances et version Java
   mvnw / mvnw.cmd                  Maven Wrapper
   src/main/java/ma/emsi/fraudexa/
-    FraudexaApplication.java       Démarrage
+    FraudexaApplication.java       Démarrage et planification de la purge
     analyse/                      Contrat HTTP, service, niveaux, entité et accès à la base
-    statistiques/                 Totaux des analyses et des avis
+    analyse/PurgeAnalyses.java    Suppression quotidienne des résultats anciens
+    statistiques/                 Totaux des analyses et des avis (une requête agrégée)
+    securite/FiltreProtections.java  En-têtes de sécurité, plafond du corps, limitation de débit
     config/ConfigurationJson.java  Refus des conversions implicites en texte
     erreurs/GestionErreurs.java    Erreurs françaises sans données sensibles
     regles/                       Interface, sept règles, normalisation, lexiques
   src/main/resources/
-    application.properties        Configuration et confidentialité
-    db/migration/                 Création des tables par Flyway
+    application.properties        Configuration, limites, rétention et confidentialité
+    db/migration/                 V1 création des tables, V2 colonne de verrou optimiste
     static/index.html             Page web française
     static/styles.css             Mise en page et styles adaptatifs
     static/app.js                 Validation, appel API et affichage sûr
@@ -366,6 +413,8 @@ api/
   tests/web/analyse.spec.js        Tests navigateur de la page
   playwright.config.js            Démarrage du JAR pour ces tests
   package.json                    Dépendances de test uniquement
+.github/workflows/ci.yml          Intégration continue : Maven, Playwright et JAR
+LICENSE                            Licence MIT
 .env.example                      Variables d'environnement documentées
 ```
 
@@ -417,8 +466,10 @@ Sur Linux, les dépendances système du navigateur peuvent être nécessaires : 
 la [documentation Playwright](https://playwright.dev/docs/browsers#install-system-dependencies).
 Les tests lancent et arrêtent eux-mêmes le JAR sur `127.0.0.1:18082`. Ce port de
 test doit être libre ; `WEB_TEST_PORT` permet d'en choisir un autre. Aucun serveur
-web supplémentaire n'est lancé. Il faut reconstruire le JAR après une modification
-du HTML, du CSS ou du JavaScript avant de relancer les tests navigateur.
+web supplémentaire n'est lancé. Le JAR de test reçoit des limites de débit élevées
+(1 000 par minute) pour que les scénarios ne soient pas bloqués. Il faut reconstruire
+le JAR après une modification du HTML, du CSS ou du JavaScript avant de relancer les
+tests navigateur.
 
 Chaque scénario s'exécute dans Chromium à 1440 × 1000 et à 390 × 844 pixels ; un
 scénario vérifie aussi la largeur de 320 pixels. Les exemples utilisent la vraie
@@ -426,14 +477,28 @@ API Java. Les erreurs réseau, les réponses malformées, le délai et `COMPLET`
 simulés pour vérifier l'interface : cela ne valide pas le modèle Python, encore absent.
 Les captures de contrôle sont écrites dans `api/test-results/`, ignoré par Git.
 
-Résultats obtenus au jalon 3, le 26 décembre 2026, sous Windows avec Java 21.0.11 :
-**126 tests Java et 54 tests navigateur** (27 scénarios dans les deux formats), **0 échec**.
+Résultats obtenus au jalon 3 avec les correctifs, le 26 décembre 2026, sous Windows avec
+Java 21.0.11 : **146 tests Java et 54 tests navigateur** (27 scénarios dans les deux
+formats), **0 échec**. `mvnw.cmd -B -ntp verify` produit le JAR exécutable avec
+**BUILD SUCCESS**. Les tests navigateur vérifient aussi l'absence d'erreur console sous
+la politique de sécurité et le remplissage effectif de la jauge.
+
+Les tests couvrent en plus les liens en majuscules, les variantes de lettres arabes,
+les faux positifs de marques (`notpaypal.example`, `myameli.example`), le refus `413`
+d'un corps trop volumineux, la limitation de débit `429`, le conflit optimiste `409`,
+les en-têtes de sécurité, la requête agrégée des statistiques et la purge des analyses
+anciennes avec leurs signaux.
+
 Les contrastes ont été mesurés séparément de 320 à 1440 pixels ; ils ne font pas
 partie de la suite automatique. Aucun essai avec un lecteur d'écran réel n'a été fait.
+La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `mvnw verify` puis les tests
+Playwright sur Ubuntu à chaque poussée sur `main` et à chaque demande de fusion.
 
-Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. Les 126 tests Java
-ont aussi réussi sur un PostgreSQL 18.7 temporaire. Pour refaire cet essai sur une base
-**réservée aux tests** (ils y ajoutent des analyses) :
+Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. La testabilité
+PostgreSQL a été vérifiée au jalon 3 avant l'ajout de la migration V2 et de la requête
+agrégée ; ces deux ajouts restent du SQL/JPQL standard mais n'ont pas été rejoués sur
+PostgreSQL dans cet environnement. Pour refaire cet essai sur une base **réservée aux
+tests** (ils y ajoutent des analyses) :
 
 ```powershell
 $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5432/fraudexa_tests'
@@ -447,3 +512,7 @@ redémarrage de l'application.
 
 Sous Windows, `verify` échoue avec `Unable to rename ... .jar` si l'application
 tourne encore depuis `target/` : l'arrêter avec `Ctrl+C` avant de reconstruire.
+
+## Licence
+
+Projet publié sous **licence MIT** (voir `LICENSE`).

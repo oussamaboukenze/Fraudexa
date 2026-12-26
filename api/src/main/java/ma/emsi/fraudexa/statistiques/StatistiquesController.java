@@ -15,11 +15,6 @@ public class StatistiquesController {
 
     @GetMapping("/api/statistiques")
     public Statistiques calculer() {
-        long faibles = analyses.countByNiveau(Niveau.FAIBLE);
-        long suspects = analyses.countByNiveau(Niveau.SUSPECT);
-        long eleves = analyses.countByNiveau(Niveau.ELEVE);
-        // Le total est la somme des niveaux : les chiffres affichés restent cohérents entre eux.
-        return new Statistiques(faibles + suspects + eleves, faibles, suspects, eleves,
-                analyses.countByAvisCorrect(true), analyses.countByAvisCorrect(false));
+        return analyses.statistiques(Niveau.FAIBLE, Niveau.SUSPECT, Niveau.ELEVE);
     }
 }

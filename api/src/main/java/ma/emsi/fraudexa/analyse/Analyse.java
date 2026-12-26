@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -36,6 +37,9 @@ public class Analyse {
     private List<String> signaux = new ArrayList<>();
     private String mode;
     private String versionModele;
+    /** Incrémenté à chaque modification pour détecter deux avis simultanés. */
+    @Version
+    private long version;
     /** Vide tant que l'utilisateur n'a pas répondu à « Résultat correct ? ». */
     private Boolean avisCorrect;
 
