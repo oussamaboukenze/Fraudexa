@@ -9,6 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  modele:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modele
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: modele/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Entraînement et évaluation
+        run: python entrainer.py
+      - name: Tests Python
+        run: python -m pytest
+
   verifier:
     runs-on: ubuntu-latest
     defaults:

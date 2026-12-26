@@ -1,0 +1,208 @@
+{
+  "version": "tfidf-logreg-be885295",
+  "avertissement": "Peu de vrais messages, aucune vraie arnaque : ces chiffres ne mesurent pas l'efficacité réelle.",
+  "seuil": 0.5,
+  "entrainement": {
+    "gabarits": 912,
+    "dialogues": 3459,
+    "sms": 1046
+  },
+  "validation_croisee_sur_gabarits": {
+    "total": {
+      "messages": 912,
+      "exactitude": 0.838,
+      "precision": 0.832,
+      "rappel": 0.89,
+      "fausses_alertes": 92,
+      "arnaques_manquees": 56
+    },
+    "arabe": {
+      "messages": 231,
+      "exactitude": 0.814,
+      "precision": 0.833,
+      "rappel": 0.827,
+      "fausses_alertes": 21,
+      "arnaques_manquees": 22
+    },
+    "darija_arabe": {
+      "messages": 220,
+      "exactitude": 0.868,
+      "precision": 0.804,
+      "rappel": 1.0,
+      "fausses_alertes": 29,
+      "arnaques_manquees": 0
+    },
+    "darija_latin": {
+      "messages": 236,
+      "exactitude": 0.924,
+      "precision": 0.888,
+      "rappel": 1.0,
+      "fausses_alertes": 18,
+      "arnaques_manquees": 0
+    },
+    "francais": {
+      "messages": 225,
+      "exactitude": 0.742,
+      "precision": 0.786,
+      "rappel": 0.721,
+      "fausses_alertes": 24,
+      "arnaques_manquees": 34
+    }
+  },
+  "tests": {
+    "test_manuel": {
+      "total": {
+        "messages": 80,
+        "exactitude": 0.787,
+        "precision": 0.829,
+        "rappel": 0.725,
+        "fausses_alertes": 6,
+        "arnaques_manquees": 11
+      },
+      "arabe": {
+        "messages": 20,
+        "exactitude": 0.7,
+        "precision": 0.833,
+        "rappel": 0.5,
+        "fausses_alertes": 1,
+        "arnaques_manquees": 5
+      },
+      "darija_arabe": {
+        "messages": 20,
+        "exactitude": 0.85,
+        "precision": 0.818,
+        "rappel": 0.9,
+        "fausses_alertes": 2,
+        "arnaques_manquees": 1
+      },
+      "darija_latin": {
+        "messages": 20,
+        "exactitude": 0.9,
+        "precision": 0.833,
+        "rappel": 1.0,
+        "fausses_alertes": 2,
+        "arnaques_manquees": 0
+      },
+      "francais": {
+        "messages": 20,
+        "exactitude": 0.7,
+        "precision": 0.833,
+        "rappel": 0.5,
+        "fausses_alertes": 1,
+        "arnaques_manquees": 5
+      }
+    },
+    "dialogues_darija": {
+      "total": {
+        "messages": 1507,
+        "exactitude": 0.997,
+        "precision": 0.998,
+        "rappel": 0.998,
+        "fausses_alertes": 2,
+        "arnaques_manquees": 2
+      },
+      "darija_arabe": {
+        "messages": 756,
+        "exactitude": 0.997,
+        "precision": 0.998,
+        "rappel": 0.998,
+        "fausses_alertes": 1,
+        "arnaques_manquees": 1
+      },
+      "darija_latin": {
+        "messages": 751,
+        "exactitude": 0.997,
+        "precision": 0.998,
+        "rappel": 0.998,
+        "fausses_alertes": 1,
+        "arnaques_manquees": 1
+      }
+    },
+    "sms_arabes_ordinaires": {
+      "messages": 454,
+      "part_alertes": 0.0
+    },
+    "publicites_arabes": {
+      "messages": 436,
+      "part_alertes": 0.562
+    }
+  },
+  "tests_avec_gabarits_seuls": {
+    "test_manuel": {
+      "total": {
+        "messages": 80,
+        "exactitude": 0.762,
+        "precision": 0.769,
+        "rappel": 0.75,
+        "fausses_alertes": 9,
+        "arnaques_manquees": 10
+      },
+      "arabe": {
+        "messages": 20,
+        "exactitude": 0.75,
+        "precision": 0.857,
+        "rappel": 0.6,
+        "fausses_alertes": 1,
+        "arnaques_manquees": 4
+      },
+      "darija_arabe": {
+        "messages": 20,
+        "exactitude": 0.75,
+        "precision": 0.727,
+        "rappel": 0.8,
+        "fausses_alertes": 3,
+        "arnaques_manquees": 2
+      },
+      "darija_latin": {
+        "messages": 20,
+        "exactitude": 0.8,
+        "precision": 0.75,
+        "rappel": 0.9,
+        "fausses_alertes": 3,
+        "arnaques_manquees": 1
+      },
+      "francais": {
+        "messages": 20,
+        "exactitude": 0.75,
+        "precision": 0.778,
+        "rappel": 0.7,
+        "fausses_alertes": 2,
+        "arnaques_manquees": 3
+      }
+    },
+    "dialogues_darija": {
+      "total": {
+        "messages": 1507,
+        "exactitude": 0.857,
+        "precision": 0.877,
+        "rappel": 0.856,
+        "fausses_alertes": 98,
+        "arnaques_manquees": 117
+      },
+      "darija_arabe": {
+        "messages": 756,
+        "exactitude": 0.884,
+        "precision": 0.919,
+        "rappel": 0.861,
+        "fausses_alertes": 31,
+        "arnaques_manquees": 57
+      },
+      "darija_latin": {
+        "messages": 751,
+        "exactitude": 0.831,
+        "precision": 0.837,
+        "rappel": 0.851,
+        "fausses_alertes": 67,
+        "arnaques_manquees": 60
+      }
+    },
+    "sms_arabes_ordinaires": {
+      "messages": 454,
+      "part_alertes": 0.282
+    },
+    "publicites_arabes": {
+      "messages": 436,
+      "part_alertes": 0.716
+    }
+  }
+}

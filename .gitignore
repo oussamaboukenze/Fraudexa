@@ -1,6 +1,11 @@
 .env
 .env.*
 !.env.example
+modele/.venv/
+modele/artefacts/
+modele/donnees/externes/
+__pycache__/
+.pytest_cache/
 api/target/
 api/data/
 api/node_modules/

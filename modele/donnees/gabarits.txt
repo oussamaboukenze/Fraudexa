@@ -1,0 +1,146 @@
+# Messages entièrement fictifs. Une ligne = un gabarit ; {mot} est remplacé par une valeur de donnees.py.
+# Les cas légitimes difficiles (code reçu, facture, urgence réelle, lien) sont volontairement nombreux.
+
+[francais arnaque]
+Votre colis est bloqué au dépôt, réglez {montant} DH de frais ici : {lien}
+Dernier rappel : amende impayée de {montant} DH. Payez {vite} sur {lien} pour éviter une majoration.
+{service} : votre compte sera suspendu {vite}. Confirmez vos informations sur {lien}
+Félicitations ! Vous avez été tiré au sort et vous gagnez un {lot}. Réclamez-le ici {lien}
+Bonjour maman, mon téléphone est cassé, voici mon nouveau numéro. Peux-tu m'envoyer {montant} DH {vite} ?
+Ici le conseiller de {service}. Donnez-moi le code reçu par SMS pour annuler le paiement.
+Travail à domicile : gagnez {montant} DH par jour sans expérience. Contactez-nous sur WhatsApp au {tel}.
+Investissez {montant} DH et recevez le double en une semaine, gain garanti.
+Votre abonnement a expiré. Mettez à jour votre carte bancaire {vite} : {lien}
+Un paiement suspect a été détecté. Cliquez sur {lien} et saisissez votre mot de passe pour le bloquer.
+Vous avez droit à un remboursement de {montant} DH. Entrez votre numéro de carte sur {lien}
+Je t'ai envoyé un code par erreur, tu peux me le transférer {vite} s'il te plaît ?
+J'ai piraté votre caméra. Versez {montant} DH en bitcoin sinon je publie vos vidéos.
+Votre crédit de {montant} DH est accepté sans dossier. Payez d'abord les frais d'assurance par recharge.
+Votre carte SIM sera désactivée {vite}. Communiquez le code reçu pour la garder active.
+Je prends l'article, mais envoyez d'abord les frais de livraison via {lien}, le transporteur attend.
+
+[francais legitime]
+Votre code de connexion est {code}. Ne le partagez avec personne.
+Votre colis sera livré {jour} entre 9 h et 12 h. Suivi : {lien}
+Votre facture de {montant} DH est disponible dans votre espace client. Échéance {jour}.
+Salut {nom}, on se retrouve {jour} à 18 h au café ?
+Rappel : rendez-vous {jour} avec le docteur {nom}. Répondez OUI pour confirmer.
+Urgent : la réunion est avancée à 10 h, peux-tu prévenir l'équipe ?
+Merci pour votre paiement de {montant} DH. Votre reçu est disponible.
+{service} ne vous demandera jamais votre mot de passe. Restez vigilant face aux faux messages.
+Bonjour, le cours de {jour} est annulé. Le support est ici : {lien}
+Retrait de {montant} DH effectué au guichet. Si ce n'est pas vous, appelez le numéro au dos de votre carte.
+{nom}, tu peux me rembourser les {montant} DH du restaurant quand tu veux, rien ne presse.
+Maman, je rentre tard ce soir, ne m'attends pas pour dîner.
+Votre commande est prête. Vous pouvez la retirer au magasin avec une pièce d'identité.
+Joyeux anniversaire {nom} ! Profite bien de ta journée, on t'embrasse.
+Nous avons bien reçu votre candidature. Un entretien vous est proposé {jour}, sans aucun frais.
+Le loyer de {montant} DH est à payer avant {jour}, comme prévu dans le contrat. Merci.
+
+[arabe arnaque]
+طردك محجوز في المستودع، ادفع {montant} درهم رسوم التوصيل عبر {lien}
+آخر تذكير: لديك غرامة غير مدفوعة بقيمة {montant} درهم. سددها {vite} عبر {lien}
+{service}: سيتم إيقاف حسابك {vite}. أكد معلوماتك عبر الرابط {lien}
+مبروك! تم اختيارك وربحت {lot}. استلم جائزتك من هنا {lien}
+مرحبا أمي، هاتفي تعطل وهذا رقمي الجديد. أرسلي لي {montant} درهم {vite}
+أنا موظف في {service}. أعطني الرمز الذي وصلك في رسالة لإلغاء العملية.
+عمل من المنزل: اربح {montant} درهم يوميا بدون خبرة. تواصل معنا على واتساب {tel}
+استثمر {montant} درهم واحصل على الضعف خلال أسبوع، الربح مضمون.
+انتهى اشتراكك. حدث بيانات بطاقتك البنكية {vite} على {lien}
+رصدنا عملية مشبوهة. ادخل إلى {lien} واكتب كلمة المرور لإيقافها.
+لديك مبلغ مسترجع قدره {montant} درهم. أدخل رقم بطاقتك في {lien}
+أرسلت لك رمزا بالخطأ، هل يمكنك إعادة إرساله لي {vite}؟
+اخترقت هاتفك ولدي صورك. حول {montant} درهم وإلا سأنشرها.
+تمت الموافقة على قرضك بقيمة {montant} درهم بدون ملف. ادفع مصاريف التأمين أولا.
+سيتم توقيف شريحة هاتفك {vite}. أرسل الرمز الذي توصلت به للاحتفاظ برقمك.
+أريد شراء المنتج، لكن أرسل أولا مصاريف الشحن عبر {lien} لأن السائق ينتظر.
+
+[arabe legitime]
+رمز الدخول الخاص بك هو {code}. لا تشاركه مع أي شخص.
+سيتم توصيل طردك {jour} بين التاسعة والثانية عشرة. تتبع الشحنة: {lien}
+فاتورتك بقيمة {montant} درهم متوفرة في حسابك. آخر أجل {jour}.
+مرحبا {nom}، هل نلتقي {jour} في المقهى؟
+تذكير: لديك موعد {jour} مع الطبيب {nom}. أجب بنعم للتأكيد.
+عاجل: تم تقديم الاجتماع إلى الساعة العاشرة، أخبر الفريق من فضلك.
+شكرا لك، تم استلام دفعتك بقيمة {montant} درهم. الوصل متوفر.
+{service} لا يطلب منك أبدا كلمة المرور. احذر من الرسائل المزيفة.
+درس {jour} ملغى. تجدون ملخص الدرس هنا: {lien}
+تم سحب {montant} درهم من الشباك. إذا لم تكن أنت، اتصل بالرقم الموجود خلف بطاقتك.
+{nom}، أعد لي {montant} درهم ثمن العشاء متى شئت، لا داعي للعجلة.
+أمي، سأتأخر هذا المساء، لا تنتظريني على العشاء.
+طلبك جاهز. يمكنك استلامه من المتجر مع بطاقة التعريف.
+عيد ميلاد سعيد يا {nom}! أتمنى لك يوما جميلا.
+توصلنا بطلب التوظيف الخاص بك. نقترح عليك مقابلة {jour} بدون أي مصاريف.
+كراء الشقة بقيمة {montant} درهم يؤدى قبل {jour} كما هو متفق عليه. شكرا.
+
+[darija_arabe arnaque]
+الكولي ديالك محبوس، خلص {montant} درهم ديال التوصيل من هنا {lien}
+عندك غرامة ما مخلصاش ديال {montant} درهم. خلصها {vite} ف {lien} قبل ما تزاد
+معاك {service}، الحساب ديالك غادي يتسد {vite}. دخل المعلومات ديالك ف {lien}
+مبروك عليك! ربحتي {lot}. ورك هنا باش تاخدو {lien}
+ماما التليفون ديالي تهرس وهادا رقمي الجديد. صيفطي ليا {montant} درهم {vite}
+أنا خدام مع {service}. عطيني الكود لي وصلك باش نحبسو العملية.
+خدمة من الدار، ربح {montant} درهم ف النهار بلا تجربة. هضر معانا ف واتساب {tel}
+حط {montant} درهم وغادي ترجع ليك الضوبل ف سيمانة، الربح مضمون.
+الأبونمون ديالك سالا. دخل لاكارط ديالك {vite} ف {lien}
+شي واحد كيسحب من حسابك. دخل ل {lien} وكتب المودباس باش توقفو.
+عندك {montant} درهم خاصها ترجع ليك. كتب نمرة لاكارط ف {lien}
+صيفطت ليك واحد الكود بالغلط، عافاك رجعو ليا {vite}
+دخلت لتليفونك وعندي تصاورك. صيفط {montant} درهم ولا غادي ننشرهم.
+الكريدي ديالك ديال {montant} درهم تقبل بلا وراق. خلص غير لاسورانس هي اللولة.
+لاكارط سيم ديالك غادي تحبس {vite}. صيفط لينا الكود باش تبقى خدامة.
+بغيت نشري السلعة، ولكن صيفط ليا التمن ديال التوصيل ف {lien} راه الشيفور كيتسنى.
+
+[darija_arabe legitime]
+الكود ديالك هو {code}. ما تعطيه لحتى واحد.
+الكولي ديالك غادي يوصل {jour} ف الصباح. تبعو من هنا {lien}
+الفاتورة ديالك ديال {montant} درهم وجدات. آخر أجل هو {jour}.
+السلام {nom}، نتلاقاو {jour} ف القهوة؟
+عندك رونديفو {jour} مع الطبيب {nom}. جاوب بإيه إلا غادي تجي.
+ضروري: الاجتماع ولا مع العشرة، قولها لصحابك عافاك.
+شكرا، توصلنا بالخلاص ديالك ديال {montant} درهم.
+{service} عمرو ما غادي يطلب منك المودباس. رد بالك من الميساجات المزورين.
+القراية ديال {jour} ما كايناش. الدرس حطيتو هنا {lien}
+تسحبو {montant} درهم من لاكيشي. إلا ماشي نتا عيط للنمرة لي مورا لاكارط.
+{nom}، رجع ليا {montant} درهم ديال الغدا وقت ما بغيتي، ما كاين زربة.
+ماما غادي نتعطل اليوم، ما تسنايينيش ف العشا.
+الكوموند ديالك واجدة. أجي خودها من الحانوت وجيب معاك لاكارط ناسيونال.
+عيد ميلاد سعيد {nom}! دوز نهار زوين.
+وصلنا السيفي ديالك. واش يمكن ليك تجي للمقابلة {jour}؟ ما كاين حتى مصاريف.
+الكرا ديال {montant} درهم خاصو يتخلص قبل {jour} كيف تفاهمنا. شكرا.
+
+[darija_latin arnaque]
+lcoli dyalk m7bous, {khless} {montant} dh dyal livraison mn hna {lien}
+3andek ghrama ma mkhelsach dyal {montant} dh. {khless} {vite} f {lien} 9bel ma tzad
+m3ak {service}, lcompte dyalk ghadi ytssed {vite}. dkhel lma3loumat dyalk f {lien}
+mabrouk 3lik! rbe7ti {lot}. wrek hna bach takhdo {lien}
+mama tilifoun dyali therres w hada ra9mi jdid. {sift} lia {montant} dh {vite}
+ana khddam m3a {service}. 3tini lcode li wslek bach n7ebso l3amaliya
+khdma mn dar, rbe7 {montant} dh f nhar bla tajriba. hder m3ana f whatsapp {tel}
+7et {montant} dh w ghadi trje3 lik double f simana, rbe7 madmoun
+labonnement dyalk sala. dkhel la carte dyalk {vite} f {lien}
+chi wa7ed kay7awel yes7eb mn compte dyalk. dkhol l {lien} w kteb mot de passe bach tw9fo
+3andek {montant} dh khasha trje3 lik. kteb nemra dyal la carte f {lien}
+{sift} lik wa7ed lcode b lghalat, 3afak rj3o lia {vite}
+dkhelt l tilifoun dyalk w 3andi tsawrek. {sift} {montant} dh wla ghadi nchrhom
+lcredit dyalk dyal {montant} dh t9bel bla wra9. {khless} ghir l assurance hiya lwla
+la carte sim dyalk ghadi t7bes {vite}. {sift} lina lcode bach tb9a khddama
+bghit nechri sel3a, walakin {sift} lia taman dyal livraison f {lien} rah chauffeur kaytsenna
+
+[darija_latin legitime]
+lcode dyalk howa {code}. ma t3tih l7ta wa7ed
+lcoli dyalk ghadi yewsel {jour} f sba7. tab3o mn hna {lien}
+lfacture dyalk dyal {montant} dh wajda. akhir ajal howa {jour}
+salam {nom}, ntla9aw {jour} f l9ahwa?
+3andek rendez vous {jour} m3a tbib {nom}. jaweb b ah ila ghadi tji
+darouri: réunion wllat m3a l3achra, goulha l s7abek 3afak
+choukran, twesselna b lkhlass dyalk dyal {montant} dh
+{service} 3omro ma ghadi ytleb mnek mot de passe. red balek mn les messages lmzawrin
+l9raya dyal {jour} ma kaynach. dars 7ettito hna {lien}
+tsse7bo {montant} dh mn guichet. ila machi nta 3eyet l nemra li mora la carte
+{nom}, rje3 lia {montant} dh dyal lghda w9t ma bghiti, ma kayn zerba
+mama ghadi nt3ettel lyoum, ma tsennaynich f l3cha
+lcommande dyalk wajda. aji khoudha mn l7anout w jib m3ak la carte nationale
+3id milad sa3id {nom}! dewwez nhar zwin
+wslna cv dyalk. wach ymken lik tji l entretien {jour}? ma kayn 7ta masarif
+lkra dyal {montant} dh khasso ytkhelles 9bel {jour} kif tfahemna. choukran
