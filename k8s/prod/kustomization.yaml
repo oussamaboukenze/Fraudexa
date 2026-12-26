@@ -1,0 +1,11 @@
+namespace: prod
+resources: [../base]
+patches:
+  - target: {kind: Ingress}
+    patch: |
+      - {op: replace, path: /spec/rules/0/host, value: prod.fraudexa.localhost}
+  # Deux copies au minimum : si l'une s'arrête, l'autre répond.
+  - target: {kind: HorizontalPodAutoscaler}
+    patch: |
+      - {op: replace, path: /spec/minReplicas, value: 2}
+      - {op: replace, path: /spec/maxReplicas, value: 4}

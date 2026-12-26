@@ -1,0 +1,92 @@
+# Réglages non secrets. Le mot de passe de la base est dans le Secret « db », créé hors de Git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api
+data:
+  DB_URL: jdbc:postgresql://db:5432/fraudexa
+  DB_USER: fraudexa
+  MODELE_URL: http://modele:8000
+  # Santé et métriques sur un port à part, jamais ouvert à Internet.
+  MANAGEMENT_SERVER_PORT: "9090"
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+  # L'adresse du visiteur est transmise par l'Ingress : la limite par IP reste juste.
+  SERVER_FORWARD_HEADERS_STRATEGY: native
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  revisionHistoryLimit: 5  # Versions gardées pour le retour arrière.
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: api
+          envFrom:
+            - configMapRef: {name: api}
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db, key: password}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: gestion, containerPort: 9090}
+          lifecycle:       # Avant de s'arrêter, l'ancienne copie laisse l'Ingress passer à la nouvelle.
+            preStop: {sleep: {seconds: 10}}
+          startupProbe:    # Laisse deux minutes à Java pour démarrer.
+            httpGet: {path: /actuator/health/liveness, port: gestion}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:   # Bloquée : Kubernetes la redémarre.
+            httpGet: {path: /actuator/health/liveness, port: gestion}
+          readinessProbe:  # Pas prête : elle ne reçoit pas de visiteurs.
+            httpGet: {path: /actuator/health/readiness, port: gestion}
+          resources:
+            requests: {cpu: 200m, memory: 350Mi}
+            limits: {memory: 600Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels: {app: api}
+spec:
+  selector: {app: api}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+    - {name: gestion, port: 9090, targetPort: gestion}
+---
+# Ajoute des copies de l'API quand le processeur dépasse 70 %, puis les retire.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: api}
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}

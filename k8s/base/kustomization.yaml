@@ -1,0 +1,9 @@
+# Tout ce qui est commun aux trois environnements. dev, recette et prod ne changent que ce qui diffère.
+resources: [namespace.yaml, api.yaml, modele.yaml, db.yaml, ingress.yaml, reseau.yaml, rbac.yaml]
+images:
+  - name: api
+    newName: ghcr.io/oussamaboukenze/fraudexa-api
+    newTag: a39b505d54f47f5f79a7d1b827b7be6a4876902b
+  - name: modele
+    newName: ghcr.io/oussamaboukenze/fraudexa-modele
+    newTag: a39b505d54f47f5f79a7d1b827b7be6a4876902b
