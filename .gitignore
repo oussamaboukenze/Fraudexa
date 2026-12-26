@@ -3,6 +3,8 @@
 !.env.example
 modele/.venv/
 modele/artefacts/
+modele/.coverage
+modele/coverage.xml
 modele/donnees/externes/
 __pycache__/
 .pytest_cache/
