@@ -3,7 +3,7 @@ resources: [namespace.yaml, api.yaml, modele.yaml, db.yaml, ingress.yaml, reseau
 images:
   - name: api
     newName: ghcr.io/oussamaboukenze/fraudexa-api
-    newTag: a39b505d54f47f5f79a7d1b827b7be6a4876902b
+    newTag: 83832f8b5043f04824cb799470954918199fd1b6
   - name: modele
     newName: ghcr.io/oussamaboukenze/fraudexa-modele
-    newTag: a39b505d54f47f5f79a7d1b827b7be6a4876902b
+    newTag: 83832f8b5043f04824cb799470954918199fd1b6
