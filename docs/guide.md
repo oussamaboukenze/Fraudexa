@@ -1,7 +1,5 @@
 # Guide DevOps de Fraudexa
 
-Ce guide explique comment créer le serveur, livrer une version, revenir en arrière et surveiller l'application.
-
 ## 1. Architecture
 
 ```mermaid
