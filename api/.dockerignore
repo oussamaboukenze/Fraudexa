@@ -1,0 +1,12 @@
+target/
+data/
+node_modules/
+test-results/
+playwright-report/
+tests/
+src/test/
+package.json
+package-lock.json
+playwright.config.js
+Dockerfile
+.dockerignore
