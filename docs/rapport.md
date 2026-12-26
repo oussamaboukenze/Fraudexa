@@ -65,6 +65,10 @@ Le même jour, j'ai refait le chemin complet sur le serveur Azure, depuis GitHub
 | Validation manuelle | accord demandé avant `prod` | `prod` mise à jour après mon accord |
 | Pipeline complet | du commit à la production | 16 minutes 47, attente de l'accord comprise |
 | Retour arrière en moins de 5 minutes | bouton « Retour arrière » sur `dev` | 33 secondes, site toujours en ligne |
+| Panne détectée en moins de 5 minutes | API de `dev` arrêtée | alerte envoyée à Slack en 88 secondes |
+| Environnement détruit | `fraudexa.sh detruire` | 8 ressources supprimées en 3 minutes 7 |
+| Environnement recréé en une commande | `fraudexa.sh creer` | commande finie en 6 minutes 43, sites en ligne après 10 minutes |
+| Environnements isolés | connexion de `dev` et `recette` vers la base de `prod` | refusée |
 
 ![GitHub attend mon accord avant la production](preuves/validation-prod.jpg)
 
@@ -88,8 +92,6 @@ Les images contiennent des failles « élevées » de leur système Linux, mais 
 
 ## 6. Ce qui reste
 
-- Recevoir une alerte dans un vrai canal Slack.
-- Détruire puis recréer le serveur Azure avec la commande unique.
 - Mesurer la disponibilité de 99,5 % sur plusieurs jours.
 
 Le guide d'installation et le schéma d'architecture sont dans [`guide.md`](guide.md).
