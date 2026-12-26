@@ -6,6 +6,8 @@ metadata:
 data:
   DB_URL: jdbc:postgresql://db:5432/fraudexa
   DB_USER: fraudexa
+  # Base arrêtée : répondre une erreur après 5 secondes, pas après 30.
+  SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "5000"
   MODELE_URL: http://modele:8000
   # Santé et métriques sur un port à part, jamais ouvert à Internet.
   MANAGEMENT_SERVER_PORT: "9090"
