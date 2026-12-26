@@ -6,11 +6,12 @@ explicable, des raisons et un conseil, avec du code simple à présenter à l'or
 
 **Fraudexa donne un avis, pas une garantie. Ne communiquez jamais un code ou un mot de passe.**
 
-## État : jalon 3
+## État : jalon 4
 
 L'application contient Spring Boot, sept règles, une base de données, la page web
-française à la racine `/` et `GET /actuator/health`. L'analyse fonctionne en mode
-`DEGRADE` (règles seules). Le **résultat** est enregistré : on peut le consulter,
+française à la racine `/` et `GET /actuator/health`. Un service Python ajoute l'avis d'un modèle
+(mode `COMPLET`) ; s'il est indisponible, l'analyse continue avec les règles seules
+(mode `DEGRADE`). Le **résultat** est enregistré : on peut le consulter,
 donner un avis et voir des statistiques. Le **message** n'est jamais enregistré.
 Les résultats de plus de 30 jours sont purgés automatiquement par défaut, et l'API
 est protégée par un plafond de taille, une limitation de débit et des en-têtes de sécurité.
@@ -18,11 +19,8 @@ est protégée par un plafond de taille, une limitation de débit et des en-têt
 1. **Réalisé :** API et règles.
 2. **Réalisé :** page web française, utilisable au clavier et adaptée au mobile.
 3. **Réalisé :** PostgreSQL / H2 local, migrations, consultation, avis et statistiques.
-4. Service Python, données synthétiques, entraînement, évaluation et mode `COMPLET`.
+4. **Réalisé :** service Python, données synthétiques et jeux publics, entraînement, évaluation et mode `COMPLET`.
 5. Documentation finale et vérification des deux services.
-
-Il n'y a pas encore de service Python. Les tests du repli après panne du modèle
-appartiennent au jalon 4.
 
 ## Prérequis et versions
 
@@ -54,7 +52,8 @@ Arrêter le serveur avec `Ctrl+C`.
 
 Ouvrir ensuite **http://127.0.0.1:8080/** dans un navigateur. Les fichiers HTML,
 CSS et JavaScript sont servis directement par Spring, sur le même port que l'API.
-Aucun second serveur, outil de compilation web ou service externe n'est nécessaire.
+Aucun outil de compilation web ou service externe n'est nécessaire. Le service Python
+du mode `COMPLET` est facultatif : voir [Modèle Python](#modèle-python-et-mode-complet).
 
 Si le téléchargement du wrapper est indisponible mais Maven est déjà installé,
 utiliser `mvn -B -ntp verify` puis `mvn spring-boot:run` dans `api/`.
@@ -102,6 +101,9 @@ déploiement se lisent dans les variables d'environnement :
 | `DB_URL` | fichier H2 `api/data/fraudexa` | Adresse JDBC de la base |
 | `DB_USER` | `sa` | Utilisateur de la base |
 | `DB_PASSWORD` | vide | Mot de passe de la base, à ne jamais versionner |
+| `MODELE_URL` | `http://127.0.0.1:8000` | Adresse du service Python (vide : règles seules) |
+| `MODELE_DELAI_MS` | `1500` | Attente maximale du modèle avant le repli |
+| `MODELE_PORT` | `8000` | Port du service Python, à accorder avec `MODELE_URL` |
 | `LIMITE_CORPS_OCTETS` | `16384` | Taille maximale d'un corps JSON en octets (`413` au-delà) |
 | `LIMITE_ANALYSES_PAR_MINUTE` | `30` | Analyses `POST` par minute et par adresse IP (`0` désactive) |
 | `LIMITE_AVIS_PAR_MINUTE` | `60` | Avis `PUT` par minute et par adresse IP (`0` désactive) |
@@ -163,6 +165,146 @@ seconde reçoit `409`.
 Si la base est inaccessible au démarrage, l'application ne démarre pas. Si elle tombe
 ensuite, l'analyse répond `500`. Les résultats ne sont pas supprimés automatiquement
 en cas de panne.
+
+## Modèle Python et mode `COMPLET`
+
+Le service Python est facultatif. S'il répond, l'analyse est en mode `COMPLET` ; sinon
+elle continue avec les règles, en mode `DEGRADE`.
+
+### Démarrer le service
+
+Python **3.12 ou supérieur** est nécessaire (testé avec 3.12.16 et 3.15.3). Dans un
+deuxième terminal, depuis la racine du projet :
+
+```powershell
+Set-Location C:\Users\PC\Documents\Fraudexa\modele
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe telecharger.py
+.\.venv\Scripts\python.exe entrainer.py
+.\.venv\Scripts\python.exe service.py
+```
+
+```bash
+cd Fraudexa/modele
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python telecharger.py
+.venv/bin/python entrainer.py
+.venv/bin/python service.py
+```
+
+`telecharger.py` récupère deux jeux publics sur Zenodo (environ 8 Mo sur le disque). Tout sauf
+`service.py` ne sert qu'une fois. L'entraînement dure moins d'une minute et doit être refait si les données, le code ou scikit-learn changent. Les deux
+services peuvent démarrer dans n'importe quel ordre : l'API interroge le modèle à chaque
+analyse et repasse seule en `COMPLET` dès qu'il répond.
+
+### Fonctionnement
+
+1. `normalisation.py` réduit les variantes d'écriture, comme `Normalisation.java`. Les
+   liens deviennent un même mot et les nombres isolés deviennent `0`, pour que le modèle
+   n'apprenne ni une adresse ni un montant.
+2. **TF-IDF** transforme le message en morceaux de 3 à 5 caractères, plus lourds s'ils sont
+   rares. `khless` et `khelles` partagent ainsi des morceaux.
+3. Une **régression logistique** donne une probabilité entre 0 et 1.
+4. Java calcule `score = moyenne(score des règles, 100 × probabilité)`, arrondie. À partir
+   de 0,5, la raison « Formulation proche d'arnaques fictives apprises par le modèle. » est ajoutée.
+
+L'exemple imposé obtient 60 avec les règles et 76 en mode `COMPLET`. Le modèle peut aussi
+**faire baisser** un score : un message à 60 selon les règles descend à 30 si le modèle est
+certain qu'il est légitime. Il reste alors `SUSPECT`, jamais `FAIBLE`. En revanche, un message
+à 40, par exemple une demande de code seule, peut descendre à 20 et devenir `FAIBLE`.
+Le score n'est toujours pas une probabilité de fraude.
+
+### Repli
+
+L'API revient aux règles si le service est arrêté, dépasse `MODELE_DELAI_MS`, renvoie une
+erreur, une redirection ou une réponse invalide (probabilité hors de 0–1, version absente).
+L'utilisateur reçoit toujours `200` avec `"mode":"DEGRADE"` et la page l'indique. Le journal
+contient une ligne au début de la panne et une au retour, sans le message.
+Pour voir le repli : arrêter `service.py` avec `Ctrl+C`, analyser, puis le relancer.
+
+### Données
+
+- `donnees/gabarits.txt` : 128 phrases à trous fictives, écrites pour ce projet, 16 arnaques et
+  16 messages légitimes pour chacune des quatre écritures. `donnees.py` en tire 912 variantes.
+- **VISH-DARIJA-TTS** : dialogues téléphoniques synthétiques en darija, arnaques et conversations
+  ordinaires, dans les deux écritures.
+- **Arabic SMS Spam** : vrais SMS arabes d'Égypte. Seuls les messages ordinaires servent à
+  l'entraînement ; les « spam » sont surtout des publicités et ne servent qu'au test.
+- `donnees/test_manuel.csv` : 80 autres messages fictifs, jamais utilisés pour l'entraînement ni
+  pour choisir les réglages.
+
+Auteurs, licences CC BY 4.0 et modifications : [`modele/donnees/SOURCES.md`](modele/donnees/SOURCES.md).
+Environ 30 % des dialogues (par thème) et des SMS sont réservés au test. Sans les jeux publics,
+l'entraînement fonctionne avec les gabarits seuls, mais donne un autre modèle que celui mesuré ici.
+
+### Évaluation
+
+La validation croisée garde toutes les variantes d'une phrase du même côté : sans cela, le
+modèle serait testé sur des phrases presque apprises. Les réglages ont été choisis avec elle
+seule. **Précision** : part de vraies arnaques parmi les alertes. **Rappel** : part des arnaques
+trouvées. Pour l'application, une alerte est un niveau `SUSPECT` ou `ELEVE`.
+
+Application entière, avec les règles seules, puis avec le modèle entraîné sur les gabarits seuls
+(« avant ») et avec les jeux publics (« après »). Un message réservé sur cinq a été envoyé à l'API :
+
+| Jeu de test | Mesure | Règles seules | Avant | Après |
+| --- | --- | ---: | ---: | ---: |
+| Jeu manuel, 40 arnaques | trouvées | 3 | 32 | 27 |
+| Jeu manuel, 40 légitimes | fausses alertes | 0 | 7 | 5 |
+| Dialogues darija, 302 messages | exactitude | 51,3 % | 84,4 % | 99,7 % |
+| SMS arabes ordinaires réels, 91 | fausses alertes | 0 % | 5,5 % | 0 % |
+| Publicités arabes réelles, 88 | alertes | 37,5 % | 62,5 % | 58,0 % |
+
+| Application, jeu manuel (arnaques trouvées / fausses alertes, sur 10) | Avant | Après |
+| --- | ---: | ---: |
+| Français | 8 / 1 | 6 / 1 |
+| Arabe | 6 / 1 | 5 / 1 |
+| Darija, lettres arabes | 10 / 2 | 8 / 1 |
+| Darija, lettres latines | 8 / 3 | 8 / 2 |
+
+| Modèle seul | Messages | Exactitude | Précision | Rappel |
+| --- | ---: | ---: | ---: | ---: |
+| Gabarits, validation croisée | 912 | 83,8 % | 83,2 % | 89,0 % |
+| Jeu manuel | 80 | 78,7 % | 82,9 % | 72,5 % |
+| Dialogues darija réservés | 1 507 | 99,7 % | 99,8 % | 99,8 % |
+
+À lire avec prudence :
+
+- **Le résultat est partagé.** Les jeux publics réduisent les fausses alertes, mais l'application
+  trouve 5 arnaques de moins sur le jeu manuel. Avec 80 messages, l'écart reste incertain.
+- **99,7 % n'est pas l'efficacité réelle.** Les dialogues de test ont été fabriqués de la même façon
+  que ceux appris. Le modèle en reconnaît en partie le style : il signale aussi 53 % des phrases de
+  la *victime* dans les dialogues d'arnaque.
+- Plus de la moitié des publicités arabes déclenchent une alerte.
+- Aucun jeu ouvert n'a été trouvé pour le français : il ne repose que sur des messages fictifs.
+- Le jeu manuel a le même auteur que les gabarits. Beaucoup de ses arnaques évitent les expressions
+  des lexiques, ce qui **désavantage les règles seules**.
+- Aucune vraie arnaque n'a été utilisée : ces chiffres ne mesurent pas l'efficacité réelle.
+
+`python entrainer.py` réécrit `evaluation.json` (modèle seul). Pour l'application entière,
+lancer l'API avec `LIMITE_ANALYSES_PAR_MINUTE=0` et une base de test, puis `python comparer.py`,
+avec le service démarré ou arrêté.
+
+### Contrat du service
+
+| Requête | Réponse |
+| --- | --- |
+| `POST /predictions` avec `{"message":"..."}` | `200` : `{"probabilite":0.78,"version":"tfidf-logreg-be885295"}` |
+| `GET /sante` | `200` : `{"status":"UP","version":"..."}` |
+
+Une entrée invalide donne `400` sans recopier la valeur. Le service n'écoute que sur
+`127.0.0.1`, n'a pas d'authentification et n'est pas destiné à être exposé. Il ne journalise
+ni les requêtes ni les messages. Le modèle enregistré (`artefacts/`, ignoré par Git) est un
+fichier joblib : n'en charger aucun venu d'ailleurs, car il peut exécuter du code.
+
+### Tests Python
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest
+```
 
 ## Page web
 
@@ -236,7 +378,7 @@ curl -sS http://127.0.0.1:8080/api/analyses \
 curl -sS http://127.0.0.1:8080/actuator/health
 ```
 
-Réponse attendue, avec un UUID différent à chaque appel :
+Réponse attendue sans le service Python, avec un UUID différent à chaque appel :
 
 ```json
 {
@@ -254,8 +396,8 @@ Réponse attendue, avec un UUID différent à chaque appel :
 }
 ```
 
-Dans ce jalon, `DEGRADE` signifie que seules les règles sont disponibles ; aucun
-appel au modèle n'est tenté. Le code HTTP est `200` pour une analyse valide.
+`DEGRADE` signifie que seules les règles ont répondu. En mode `COMPLET`, `versionModele`
+contient la version du modèle. Le code HTTP est `200` pour une analyse valide.
 
 ### Consulter, donner un avis, voir les statistiques
 
@@ -326,7 +468,7 @@ Les raisons sont des textes fixes en français, jamais des extraits du message.
 | Menace de blocage, d'amende ou de poursuites | 15 |
 | Prix, argent facile ou emploi irréaliste | 25 |
 
-Le score est la somme plafonnée à 100. `FAIBLE` couvre 0–29, `SUSPECT` 30–59,
+Le score des règles est la somme plafonnée à 100 ; le mode `COMPLET` en fait la moyenne avec le modèle. `FAIBLE` couvre 0–29, `SUSPECT` 30–59,
 `ELEVE` 60–100. Il s'agit d'un score heuristique, **pas d'une probabilité de fraude**.
 
 - Une demande de secret exige une expression explicite, telle que « envoyez votre
@@ -357,13 +499,14 @@ Le score est la somme plafonnée à 100. `FAIBLE` couvre 0–29, `SUSPECT` 30–
 - Un vrai rappel de facture, une livraison ou un avertissement bancaire peuvent
   comporter un lien, un paiement ou une urgence. Ces signaux ne prouvent rien à
   eux seuls. Un score faible ne garantit pas non plus l'absence d'arnaque.
-- Aucune métrique de détection réelle n'est revendiquée. Les exemples et les
-  tests sont fictifs ; leur réussite vérifie le code, pas son efficacité sur
-  des messages réels. Les données d'entraînement seront ajoutées au jalon 4.
+- Aucune métrique de détection réelle n'est revendiquée. Les arnaques d'entraînement et de
+  test sont fictives ou synthétiques ; elles ne mesurent pas l'efficacité sur de vraies arnaques.
 
 ## Confidentialité
 
-Le corps du message reste uniquement en mémoire pendant la requête. La base n'a aucune
+Le corps du message reste uniquement en mémoire pendant la requête. Il est transmis au
+service Python, par défaut sur la même machine, qui ne l'enregistre ni ne le journalise.
+Si `MODELE_URL` désigne une autre machine, le message quitte la vôtre. La base n'a aucune
 colonne pour le recevoir : seuls le score, le niveau et des raisons fixes sont
 enregistrés. Le message n'est ni mis en cache ni journalisé. Pour une erreur interne,
 seul le type de l'exception est journalisé, jamais son texte. Même `DemandeAnalyse.toString()` masque son contenu. Les erreurs
@@ -392,6 +535,7 @@ api/
     FraudexaApplication.java       Démarrage et planification de la purge
     analyse/                      Contrat HTTP, service, niveaux, entité et accès à la base
     analyse/PurgeAnalyses.java    Suppression quotidienne des résultats anciens
+    modele/ModeleClient.java      Appel du service Python et repli
     statistiques/                 Totaux des analyses et des avis (une requête agrégée)
     securite/FiltreProtections.java  En-têtes de sécurité, plafond du corps, limitation de débit
     config/ConfigurationJson.java  Refus des conversions implicites en texte
@@ -413,7 +557,18 @@ api/
   tests/web/analyse.spec.js        Tests navigateur de la page
   playwright.config.js            Démarrage du JAR pour ces tests
   package.json                    Dépendances de test uniquement
-.github/workflows/ci.yml          Intégration continue : Maven, Playwright et JAR
+modele/
+  donnees/                        Phrases à trous, jeu de test manuel et SOURCES.md
+  telecharger.py                  Téléchargement des deux jeux publics
+  donnees_externes.py             Lecture, nettoyage et partage de ces jeux
+  donnees.py                      Fabrication des messages d'entraînement
+  normalisation.py                Réduction des variantes d'écriture
+  entrainer.py                    Entraînement, évaluation, enregistrement
+  evaluation.json                 Mesures du modèle seul
+  service.py                      Service HTTP local
+  comparer.py                     Mesure de l'application, avec ou sans modèle
+  tests/                          Tests Python
+.github/workflows/ci.yml          Intégration continue : Python, Maven, Playwright et JAR
 LICENSE                            Licence MIT
 .env.example                      Variables d'environnement documentées
 ```
@@ -474,7 +629,7 @@ tests navigateur.
 Chaque scénario s'exécute dans Chromium à 1440 × 1000 et à 390 × 844 pixels ; un
 scénario vérifie aussi la largeur de 320 pixels. Les exemples utilisent la vraie
 API Java. Les erreurs réseau, les réponses malformées, le délai et `COMPLET` sont
-simulés pour vérifier l'interface : cela ne valide pas le modèle Python, encore absent.
+simulés pour vérifier l'interface ; le vrai modèle est désactivé dans ces tests.
 Les captures de contrôle sont écrites dans `api/test-results/`, ignoré par Git.
 
 Résultats obtenus au jalon 3 avec les correctifs, le 26 décembre 2026, sous Windows avec
@@ -482,6 +637,13 @@ Java 21.0.11 : **146 tests Java et 54 tests navigateur** (27 scénarios dans les
 formats), **0 échec**. `mvnw.cmd -B -ntp verify` produit le JAR exécutable avec
 **BUILD SUCCESS**. Les tests navigateur vérifient aussi l'absence d'erreur console sous
 la politique de sécurité et le remplissage effectif de la jauge.
+
+Résultats obtenus au jalon 4, le 26 décembre 2026, sur la même machine : **174 tests Java,
+25 tests Python et 54 tests navigateur, 0 échec** (un test Python est ignoré sans les jeux publics). Les tests Java remplacent le modèle par un
+faux service local (lent, arrêté, en erreur, réponses invalides) : ils ne nécessitent pas Python.
+Les deux vrais services ont aussi été lancés ensemble, à la main : `COMPLET`, arrêt brutal du
+modèle, analyses en `DEGRADE`, relance, retour en `COMPLET`, message absent des deux journaux.
+Cet essai ne fait pas partie de la suite automatique.
 
 Les tests couvrent en plus les liens en majuscules, les variantes de lettres arabes,
 les faux positifs de marques (`notpaypal.example`, `myameli.example`), le refus `413`
@@ -491,7 +653,7 @@ anciennes avec leurs signaux.
 
 Les contrastes ont été mesurés séparément de 320 à 1440 pixels ; ils ne font pas
 partie de la suite automatique. Aucun essai avec un lecteur d'écran réel n'a été fait.
-La CI GitHub Actions (`.github/workflows/ci.yml`) exécute `mvnw verify` puis les tests
+La CI GitHub Actions (`.github/workflows/ci.yml`) exécute les tests Python, `mvnw verify` puis les tests
 Playwright sur Ubuntu à chaque poussée sur `main` et à chaque demande de fusion.
 
 Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. La testabilité

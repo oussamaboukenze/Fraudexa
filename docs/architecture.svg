@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1020" font-family="'Segoe UI', 'Noto Sans', Arial, sans-serif" role="img"><title>Architecture de Fraudexa</title><rect width="2000" height="1020" fill="#fff"/><rect x="3" y="3" width="1994" height="944" fill="#fff" stroke="#b7d1c2" stroke-width="3"/>
+<text x="24" y="36" font-size="23" fill="#4d6b60">Fraudexa · 2 services : Java et Python</text>
+<rect x="267" y="58" width="490" height="82" rx="4" fill="#edf4f0" stroke="#94ada1" stroke-width="3.5"/>
+<g transform="translate(283 71.0)"><path d="M4 2h48l-4.500 44L28 53 8.500 46z" fill="#e44d26"/><path d="M28 6v42.500l15.500-5.300L47 6z" fill="#f16529"/><path d="M41 14H15l1.300 15H34l-.8 8.500-5.200 1.700-5.200-1.700-.3-3.500" fill="none" stroke="#fff" stroke-width="4.500"/></g>
+<text x="536.0" y="92.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Page web</text><text x="536.0" y="125.0" text-anchor="middle" font-size="22" fill="#2b6b5a">HTML, CSS, JavaScript</text>
+<path d="M512 182L503 166L521 166z" fill="#8fb5a1"/>
+<path d="M512 142L521 158L503 158z" fill="#8fb5a1"/>
+<polyline points="512,158 512,166" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<text x="532" y="170" font-size="20" fill="#4d6b60">JSON</text>
+<rect x="65" y="184" width="893" height="500" rx="3" fill="#fff" stroke="#6db33f" stroke-width="3"/><g transform="translate(82 192) scale(.62)">
+<g transform="translate(0 0)"><path d="M48 5c2 8 6 18 3 28-4 14-18 20-31 17C8 47 2 36 4 25 6 13 17 6 28 8c8 1 15 3 20-3z" fill="#6db33f"/><path d="M12 43c14 2 30-6 34-25" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+</g>
+<text x="126" y="218" font-size="24" font-weight="700" fill="#3c8a1e">API Spring Boot · Java 21 · port 8080</text>
+<rect x="96" y="240" width="832" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="512.0" y="273.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Filtre de protection</text><text x="512.0" y="306.0" text-anchor="middle" font-size="22" fill="#2f4f43">Taille, débit, en-têtes de sécurité</text>
+<path d="M297 352L288 336L306 336z" fill="#8fb5a1"/>
+<polyline points="297,322 297,336" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<rect x="96" y="354" width="403" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="297.5" y="387.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Analyse</text><text x="297.5" y="420.0" text-anchor="middle" font-size="22" fill="#2f4f43">Score, niveau, conseil</text>
+<rect x="530" y="354" width="398" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="729.0" y="387.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Moteur de règles</text><text x="729.0" y="420.0" text-anchor="middle" font-size="22" fill="#2f4f43">7 règles, 3 langues</text>
+<rect x="96" y="464" width="403" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="297.5" y="497.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Consultation et avis</text><text x="297.5" y="530.0" text-anchor="middle" font-size="22" fill="#2f4f43">Lien, « Résultat correct ? »</text>
+<rect x="530" y="464" width="398" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="729.0" y="497.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Client du modèle</text><text x="729.0" y="530.0" text-anchor="middle" font-size="22" fill="#2f4f43">Délai 1,5 s, puis repli</text>
+<rect x="96" y="574" width="403" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="297.5" y="607.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Statistiques</text><text x="297.5" y="640.0" text-anchor="middle" font-size="22" fill="#2f4f43">Totaux des analyses et avis</text>
+<rect x="530" y="574" width="398" height="80" rx="4" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/>
+<text x="729.0" y="607.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Purge automatique</text><text x="729.0" y="640.0" text-anchor="middle" font-size="22" fill="#2f4f43">Résultats de plus de 30 jours</text>
+<path d="M528 380L512 371L512 389z" fill="#8fb5a1"/>
+<polyline points="501,380 512,380" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<path d="M528 504L512 495L512 513z" fill="#8fb5a1"/>
+<polyline points="501,410 514,410 514,504 512,504" fill="none" stroke="#8fb5a1" stroke-width="4" />
+<rect x="1014" y="184" width="491" height="82" rx="4" fill="#ffffff" stroke="#94ada1" stroke-width="3.5"/>
+<text x="1259.5" y="218.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Données fictives</text><text x="1259.5" y="251.0" text-anchor="middle" font-size="22" fill="#4d6b60">128 phrases à trous, 912 messages</text>
+<rect x="1543" y="184" width="432" height="82" rx="4" fill="#ffffff" stroke="#94ada1" stroke-width="3.5"/>
+<text x="1759.0" y="218.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Jeu de test</text><text x="1759.0" y="251.0" text-anchor="middle" font-size="22" fill="#4d6b60">80 messages jamais appris</text>
+<rect x="1014" y="324" width="491" height="82" rx="4" fill="#e8e3fc" stroke="#6a5acd" stroke-width="3.5"/>
+<g transform="translate(1030 337.0)"><g transform="scale(1.150)"><path id="s" d="M24 3c-8 0-9 3.500-9 6.500V15h9.500v2H10.500C5.500 17 3 20.500 3 25s2.500 8 6.500 8H14v-5.500c0-4 3-6.500 6.500-6.500H29c3 0 5.500-2.500 5.500-5.500v-6C34.500 5 31 3 24 3z" fill="#3776ab"/><circle cx="19.500" cy="9.500" r="2" fill="#fff"/><g transform="rotate(180 24.500 25)"><path d="M24 3c-8 0-9 3.500-9 6.500V15h9.500v2H10.500C5.500 17 3 20.500 3 25s2.500 8 6.500 8H14v-5.500c0-4 3-6.500 6.500-6.500H29c3 0 5.500-2.500 5.500-5.500v-6C34.500 5 31 3 24 3z" fill="#ffd343"/><circle cx="19.500" cy="9.500" r="2" fill="#fff"/></g></g></g>
+<text x="1283.5" y="358.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Entraînement</text><text x="1283.5" y="391.0" text-anchor="middle" font-size="22" fill="#6a4fc0">scikit-learn, entrainer.py</text>
+<rect x="1543" y="324" width="432" height="82" rx="4" fill="#e8e3fc" stroke="#6a5acd" stroke-width="3.5"/>
+<g transform="translate(1559 337.0)"><path d="M10 14L28 28M10 42L28 28M10 14L28 10M10 42L28 46M28 10L46 28M28 28H46M28 46L46 28" stroke="#6a5acd" stroke-width="3"/><g fill="#6a5acd"><circle cx="10" cy="14" r="6"/><circle cx="10" cy="42" r="6"/><circle cx="28" cy="10" r="6"/><circle cx="28" cy="28" r="6"/><circle cx="28" cy="46" r="6"/><circle cx="46" cy="28" r="7" fill="#ffd343"/></g></g>
+<text x="1783.0" y="358.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Modèle</text><text x="1783.0" y="391.0" text-anchor="middle" font-size="22" fill="#6a4fc0">TF-IDF + régression</text>
+<rect x="1014" y="463" width="491" height="82" rx="4" fill="#e8e3fc" stroke="#6a5acd" stroke-width="3.5"/>
+<g transform="translate(1030 476.0)"><g transform="scale(1.150)"><path id="s" d="M24 3c-8 0-9 3.500-9 6.500V15h9.500v2H10.500C5.500 17 3 20.500 3 25s2.500 8 6.500 8H14v-5.500c0-4 3-6.500 6.500-6.500H29c3 0 5.500-2.500 5.500-5.500v-6C34.500 5 31 3 24 3z" fill="#3776ab"/><circle cx="19.500" cy="9.500" r="2" fill="#fff"/><g transform="rotate(180 24.500 25)"><path d="M24 3c-8 0-9 3.500-9 6.500V15h9.500v2H10.500C5.500 17 3 20.500 3 25s2.500 8 6.500 8H14v-5.500c0-4 3-6.500 6.500-6.500H29c3 0 5.500-2.500 5.500-5.500v-6C34.500 5 31 3 24 3z" fill="#ffd343"/><circle cx="19.500" cy="9.500" r="2" fill="#fff"/></g></g></g>
+<text x="1283.5" y="497.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Service Python</text><text x="1283.5" y="530.0" text-anchor="middle" font-size="22" fill="#6a4fc0">FastAPI, port 8000</text>
+<path d="M1259 322L1250 306L1268 306z" fill="#8fb5a1"/>
+<polyline points="1259,268 1259,306" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<path d="M1759 322L1750 306L1768 306z" fill="#8fb5a1"/>
+<polyline points="1759,268 1759,306" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<path d="M1541 365L1525 356L1525 374z" fill="#8fb5a1"/>
+<polyline points="1507,365 1525,365" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<path d="M1507 504L1523 513L1523 495z" fill="#8fb5a1"/>
+<polyline points="1759,408 1759,504 1523,504" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<path d="M1012 504L996 495L996 513z" fill="#6a5acd"/>
+<path d="M930 504L946 513L946 495z" fill="#6a5acd"/>
+<polyline points="946,504 996,504" fill="none" stroke="#6a5acd" stroke-width="5" stroke-dasharray="9 6"/>
+<path d="M512 728L503 712L521 712z" fill="#8fb5a1"/>
+<polyline points="512,686 512,712" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<rect x="65" y="730" width="893" height="82" rx="4" fill="#edf4f0" stroke="#2563ac" stroke-width="3.5"/>
+<g transform="translate(81 743.0)"><path d="M5 9v38c0 4 10 7 23 7s23-3 23-7V9z" fill="#4a86c5"/><ellipse cx="28" cy="9" rx="23" ry="7" fill="#86b3e0"/><path d="M5 9c0 4 10 7 23 7s23-3 23-7M5 22c0 4 10 7 23 7s23-3 23-7M5 35c0 4 10 7 23 7s23-3 23-7" fill="none" stroke="#173a63" stroke-width="3"/></g>
+<text x="535.5" y="764.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">H2 (local) ou PostgreSQL</text><text x="535.5" y="797.0" text-anchor="middle" font-size="22" fill="#2563ac">Résultats seulement, jamais le message</text>
+<rect x="65" y="852" width="473" height="76" rx="4" fill="#ffffff" stroke="#94ada1" stroke-width="3.5"/>
+<text x="301.5" y="883.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Flyway</text><text x="301.5" y="916.0" text-anchor="middle" font-size="22" fill="#4d6b60">Création des tables, V1 et V2</text>
+<path d="M301 814L310 830L292 830z" fill="#8fb5a1"/>
+<polyline points="301,850 301,830" fill="none" stroke="#8fb5a1" stroke-width="5" />
+<rect x="1014" y="730" width="491" height="82" rx="4" fill="#edf4f0" stroke="#e0a92e" stroke-width="3.5"/>
+<g transform="translate(1030 743.0)"><circle cx="28" cy="28" r="24" fill="#e0a92e"/><path d="M17 29l8 8 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1283.5" y="764.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">Tests automatiques</text><text x="1283.5" y="797.0" text-anchor="middle" font-size="22" fill="#8a6500">JUnit, pytest, Playwright</text>
+<rect x="1543" y="730" width="432" height="82" rx="4" fill="#edf4f0" stroke="#e0a92e" stroke-width="3.5"/>
+<g transform="translate(1559 743.0)"><path d="M45 18A20 20 0 0 0 9 24M11 38a20 20 0 0 0 36-6" fill="none" stroke="#c98f0a" stroke-width="6"/><path d="M50 8v16H34zM6 48V32h16z" fill="#c98f0a"/></g>
+<text x="1783.0" y="764.0" text-anchor="middle" font-size="29" font-weight="700" fill="#12372a">GitHub Actions</text><text x="1783.0" y="797.0" text-anchor="middle" font-size="22" fill="#8a6500">Intégration continue</text>
+<path d="M1507 771L1523 780L1523 762z" fill="#e0a92e"/>
+<polyline points="1541,771 1523,771" fill="none" stroke="#e0a92e" stroke-width="5" />
+<circle cx="20" cy="985" r="15" fill="#dcebe1" stroke="#6db33f" stroke-width="3.5"/><text x="48" y="993" font-size="24" fill="#12372a">Java / Spring Boot</text>
+<circle cx="344" cy="985" r="15" fill="#e8e3fc" stroke="#6a5acd" stroke-width="3.5"/><text x="372" y="993" font-size="24" fill="#12372a">Python</text>
+<circle cx="512" cy="985" r="15" fill="#edf4f0" stroke="#94ada1" stroke-width="3.5"/><text x="540" y="993" font-size="24" fill="#12372a">Autres composants</text>
+<circle cx="823" cy="985" r="15" fill="#edf4f0" stroke="#2563ac" stroke-width="3.5"/><text x="851" y="993" font-size="24" fill="#12372a">Base de données</text>
+<circle cx="1108" cy="985" r="15" fill="#edf4f0" stroke="#e0a92e" stroke-width="3.5"/><text x="1136" y="993" font-size="24" fill="#12372a">Tests et CI</text>
+<path d="M1341 985h60" stroke="#6a5acd" stroke-width="5" stroke-dasharray="9 6"/><text x="1415" y="993" font-size="24" fill="#12372a">Facultatif : sans modèle, règles seules</text></svg>
