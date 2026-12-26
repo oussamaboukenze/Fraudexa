@@ -1,0 +1,8 @@
+[run]
+source = .
+# comparer.py mesure l'application déjà lancée : il ne peut pas tourner dans ces tests.
+omit = tests/*, comparer.py, .venv/*
+
+[report]
+show_missing = true
+fail_under = 80
