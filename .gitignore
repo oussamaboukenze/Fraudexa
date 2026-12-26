@@ -20,3 +20,8 @@ api/playwright-report/
 *.log
 .DS_Store
 Thumbs.db
+
+# Accès au serveur et fichiers de Terraform
+infra/acces/
+.terraform/
+*.tfstate*
