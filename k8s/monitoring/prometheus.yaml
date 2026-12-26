@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+---
+# Prometheus (métriques), Alertmanager (alertes) et Grafana (tableaux de bord).
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: prometheus
+  namespace: kube-system
+spec:
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: kube-prometheus-stack
+  version: 96.11.0
+  targetNamespace: monitoring
+  valuesContent: |
+    # Seulement nos trois alertes et notre tableau de bord, faciles à expliquer.
+    defaultRules: {create: false}
+    nodeExporter: {enabled: false}
+    kubeControllerManager: {enabled: false}
+    kubeScheduler: {enabled: false}
+    kubeEtcd: {enabled: false}
+    kubeProxy: {enabled: false}
+
+    prometheus:
+      prometheusSpec:
+        retention: 7d
+      additionalServiceMonitors:
+        - name: api
+          namespaceSelector: {matchNames: [dev, recette, prod]}
+          selector: {matchLabels: {app: api}}
+          endpoints:
+            - {port: gestion, path: /actuator/prometheus, interval: 15s}
+
+    additionalPrometheusRulesMap:
+      fraudexa:
+        groups:
+          - name: fraudexa
+            rules:
+              - alert: ApiArretee
+                expr: kube_deployment_status_replicas_available{deployment="api"} == 0
+                for: 1m
+                annotations: {summary: "{{ $labels.namespace }} : l'API ne répond plus."}
+              - alert: TropErreurs
+                expr: |
+                  sum by (namespace) (rate(http_server_requests_seconds_count{status=~"5..",uri!~"/actuator.*"}[2m]))
+                  / sum by (namespace) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[2m])) > 0.05
+                for: 1m
+                annotations: {summary: "{{ $labels.namespace }} : plus de 5 % des requêtes échouent."}
+              - alert: ReponseLente
+                expr: |
+                  sum by (namespace) (rate(http_server_requests_seconds_sum{uri!~"/actuator.*"}[2m]))
+                  / sum by (namespace) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[2m])) > 0.3
+                for: 1m
+                annotations: {summary: "{{ $labels.namespace }} : réponse moyenne au-dessus de 300 ms."}
+
+    alertmanager:
+      alertmanagerSpec:
+        secrets: [slack]  # Adresse Slack, créée hors de Git.
+      config:
+        route:
+          receiver: slack
+          group_by: [alertname, namespace]
+          group_wait: 10s
+          routes: []
+        receivers:
+          - name: slack
+            slack_configs:
+              - api_url_file: /etc/alertmanager/secrets/slack/url
+                send_resolved: true
+                title: '{{ .Status | toUpper }} {{ .CommonLabels.alertname }}'
+                text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+
+    grafana:
+      defaultDashboardsEnabled: false
+      admin: {existingSecret: grafana, userKey: user, passwordKey: password}
+      ingress:
+        enabled: true
+        hosts: [grafana.fraudexa.localhost]
+        annotations:
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      additionalDataSources:
+        - {name: Loki, uid: loki, type: loki, url: "http://loki:3100"}

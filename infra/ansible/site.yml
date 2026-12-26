@@ -1,0 +1,117 @@
+# Configure le serveur : K3s, les trois environnements et le monitoring.
+# Relancer ce fichier ne change rien si tout est déjà en place.
+- hosts: all
+  become: true
+  vars:
+    k3s: v1.37.4+k3s1
+    domaine: "{{ ansible_host }}.nip.io"  # nip.io : un nom de domaine gratuit pour chaque adresse IP.
+    environnements: [dev, recette, prod]
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+  tasks:
+    # 1. Kubernetes
+    - name: Dossiers de K3s
+      file: {path: "{{ item }}", state: directory, mode: "0755"}
+      loop: [/etc/rancher/k3s, /var/lib/rancher/k3s/server/manifests]
+
+    - name: Réglages de K3s
+      copy:
+        dest: /etc/rancher/k3s/config.yaml
+        mode: "0600"
+        content: |
+          tls-san: ["{{ ansible_host }}"]
+          secrets-encryption: true
+
+    - name: Réglages de l'entrée HTTPS
+      template: {src: traefik.yaml, dest: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml, mode: "0600"}
+
+    - name: Programme d'installation de K3s
+      get_url:
+        url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s | urlencode }}/install.sh"
+        dest: /usr/local/bin/installer-k3s.sh
+        mode: "0755"
+
+    - name: Installation de K3s
+      command: /usr/local/bin/installer-k3s.sh
+      args: {creates: /usr/local/bin/k3s}
+      environment: {INSTALL_K3S_VERSION: "{{ k3s }}"}
+
+    - name: Attente du serveur Kubernetes
+      command: kubectl get serviceaccount default
+      register: pret
+      until: pret.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    # 2. Mots de passe : créés au hasard sur le serveur, une seule fois, jamais dans Git
+    - name: Espaces de noms
+      shell: kubectl get namespace {{ item }} || kubectl create namespace {{ item }}
+      register: r
+      changed_when: "'created' in r.stdout"
+      loop: "{{ environnements + ['monitoring'] }}"
+
+    - name: Mot de passe de chaque base
+      shell: >
+        kubectl -n {{ item }} get secret db ||
+        kubectl -n {{ item }} create secret generic db --from-literal=password=$(openssl rand -hex 16)
+      register: r
+      changed_when: "'created' in r.stdout"
+      loop: "{{ environnements }}"
+
+    - name: Mot de passe de Grafana
+      shell: >
+        kubectl -n monitoring get secret grafana ||
+        kubectl -n monitoring create secret generic grafana --from-literal=user=admin --from-literal=password=$(openssl rand -hex 12)
+      register: r
+      changed_when: "'created' in r.stdout"
+
+    - name: Adresse Slack des alertes
+      shell: |
+        if [ -n "$SLACK" ] || ! kubectl -n monitoring get secret slack; then
+          kubectl -n monitoring create secret generic slack --from-literal=url="${SLACK:-http://localhost}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+        fi
+      environment: {SLACK: "{{ slack }}"}
+      no_log: true
+      register: r
+      changed_when: "'created' in r.stdout or 'configured' in r.stdout"
+
+    # 3. Fraudexa et le monitoring
+    - name: Copie des fichiers Kubernetes
+      copy: {src: ../../k8s, dest: /opt/fraudexa, mode: "0644", directory_mode: "0755"}
+
+    - name: Déploiement
+      script: appliquer.sh {{ item }} {{ domaine }}
+      register: r
+      changed_when: "'CHANGE' in r.stdout"
+      loop: "{{ environnements + ['monitoring'] }}"
+
+    # 4. Accès à récupérer sur le PC, dans infra/acces/ (jamais dans Git)
+    - name: Lecture du mot de passe de Grafana
+      shell: kubectl -n monitoring get secret grafana -o jsonpath='{.data.password}' | base64 -d
+      register: grafana
+      changed_when: false
+      no_log: true
+
+    - name: Mot de passe de Grafana sur le PC
+      copy: {content: "{{ grafana.stdout }}", dest: ../acces/grafana.txt, mode: "0600"}
+      delegate_to: localhost
+      become: false
+      no_log: true
+
+    # Accès limité de GitHub Actions, un par environnement
+    - name: Accès du pipeline
+      script: acces.sh {{ item }} {{ ansible_host }}
+      register: acces
+      changed_when: false
+      no_log: true
+      loop: "{{ environnements }}"
+
+    - name: Fichiers d'accès à copier dans GitHub
+      copy: {content: "{{ item.stdout }}", dest: "../acces/{{ item.item }}.yaml", mode: "0600"}
+      delegate_to: localhost
+      become: false
+      no_log: true
+      loop: "{{ acces.results }}"

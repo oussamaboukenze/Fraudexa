@@ -40,8 +40,10 @@ est protégée par un plafond de taille, une limitation de débit et des en-têt
 3. **Réalisé :** PostgreSQL / H2 local, migrations, consultation, avis et statistiques.
 4. **Réalisé :** service Python, données synthétiques et jeux publics, entraînement, évaluation et mode `COMPLET`.
 5. **Réalisé :** images Docker et lancement complet avec Compose.
+6. **Réalisé :** pipeline, Kubernetes, infrastructure en code, déploiement automatique et supervision.
 
-La suite du projet porte sur le DevOps : pipeline, Kubernetes, infrastructure en code et supervision.
+Voir le [guide DevOps](docs/guide.md) (installation et schéma) et le [rapport](docs/rapport.md) (choix et résultats).
+Le serveur cloud reste à créer : il faut un compte Azure.
 
 ## Prérequis et versions
 
@@ -620,7 +622,11 @@ modele/
   comparer.py                     Mesure de l'application, avec ou sans modèle
   tests/                          Tests Python
 docker-compose.yml                API, modèle et PostgreSQL ensemble
-.github/workflows/ci.yml          Pipeline : sécurité, tests, qualité et images
+.github/workflows/ci.yml          Pipeline : sécurité, tests, qualité, images et déploiement
+.github/workflows/retour.yml      Retour à la version précédente
+infra/                            Terraform, Ansible et la commande unique fraudexa.sh
+k8s/                              Kubernetes : dev, recette, prod et monitoring
+docs/guide.md, docs/rapport.md    Guide DevOps, schéma et rapport
 qualite/securite.sh               Gitleaks, Semgrep et Trivy
 qualite/sonar.sh                  Analyse SonarQube et Quality Gate
 sonar-project.properties          Fichiers analysés par SonarQube
@@ -771,6 +777,9 @@ Une étape en échec arrête la suite : aucune image n'est alors publiée.
 | Tests Java et page web | JUnit, JaCoCo, Playwright | un test échoue ou la couverture est sous 80 % |
 | Qualité | SonarQube | la Quality Gate est rouge |
 | Images | Docker, Trivy | l'image contient une faille critique |
+| Déploiement | Kubernetes | la nouvelle version ne démarre pas (retour automatique à la précédente) |
+
+Le déploiement est inactif tant que la variable `DOMAINE` n'existe pas dans GitHub : voir le [guide DevOps](docs/guide.md).
 
 Les tests Java passent sur PostgreSQL 17, puis sur H2. Depuis `develop` et `main`, les images
 contrôlées sont publiées dans le registre GitHub, avec le SHA du commit comme version :

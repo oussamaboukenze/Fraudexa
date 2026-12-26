@@ -1,0 +1,76 @@
+# Loki garde les journaux ; Alloy les lit dans tous les conteneurs et les lui envoie.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: loki
+  namespace: kube-system
+spec:
+  repo: https://grafana-community.github.io/helm-charts
+  chart: loki
+  version: 22.8.0
+  targetNamespace: monitoring
+  valuesContent: |
+    deploymentMode: SingleBinary
+    loki:
+      auth_enabled: false
+      commonConfig: {replication_factor: 1}
+      storage: {type: filesystem}
+      schemaConfig:
+        configs:
+          - from: "2026-01-01"
+            store: tsdb
+            object_store: filesystem
+            schema: v13
+            index: {prefix: index_, period: 24h}
+      limits_config: {retention_period: 168h}
+      compactor: {retention_enabled: true, delete_request_store: filesystem}
+    singleBinary:
+      replicas: 1
+      persistence: {size: 5Gi}
+    read: {replicas: 0}
+    write: {replicas: 0}
+    backend: {replicas: 0}
+    gateway: {enabled: false}
+    chunksCache: {enabled: false}
+    resultsCache: {enabled: false}
+    lokiCanary: {enabled: false}
+    test: {enabled: false}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: alloy
+  namespace: kube-system
+spec:
+  repo: https://grafana.github.io/helm-charts
+  chart: alloy
+  version: 1.17.0
+  targetNamespace: monitoring
+  valuesContent: |
+    controller: {type: deployment, replicas: 1}
+    configReloader: {enabled: false}
+    alloy:
+      configMap:
+        content: |
+          discovery.kubernetes "pods" {
+            role = "pod"
+            namespaces { names = ["dev", "recette", "prod"] }
+          }
+          discovery.relabel "pods" {
+            targets = discovery.kubernetes.pods.targets
+            rule {
+              source_labels = ["__meta_kubernetes_namespace"]
+              target_label  = "namespace"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_label_app"]
+              target_label  = "app"
+            }
+          }
+          loki.source.kubernetes "pods" {
+            targets    = discovery.relabel.pods.output
+            forward_to = [loki.write.loki.receiver]
+          }
+          loki.write "loki" {
+            endpoint { url = "http://loki:3100/loki/api/v1/push" }
+          }

@@ -1,0 +1,31 @@
+name: Retour arrière
+
+# Bouton « Run workflow » de GitHub : remet la version précédente en moins de cinq minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      environnement:
+        description: Environnement
+        type: choice
+        options: [prod, recette, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  retour:
+    name: Retour arrière (${{ inputs.environnement }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ inputs.environnement }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Version précédente
+        run: |
+          umask 077 && echo "$ACCES" > "$RUNNER_TEMP/kube.yaml"
+          KUBECONFIG="$RUNNER_TEMP/kube.yaml" bash k8s/retour.sh "$ENVIRONNEMENT"
+        env:
+          ACCES: ${{ secrets.KUBECONFIG }}
+          ENVIRONNEMENT: ${{ inputs.environnement }}

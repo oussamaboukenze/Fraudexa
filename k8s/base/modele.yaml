@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modele
+spec:
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app: modele}
+  template:
+    metadata:
+      labels: {app: modele}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false  # Sinon Kubernetes ajoute une variable MODELE_PORT qui gêne la nôtre.
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: modele
+          image: modele
+          ports:
+            - {name: http, containerPort: 8000}
+          startupProbe:
+            httpGet: {path: /sante, port: http}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: {path: /sante, port: http}
+          readinessProbe:
+            httpGet: {path: /sante, port: http}
+          resources:
+            requests: {cpu: 50m, memory: 200Mi}
+            limits: {memory: 400Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modele
+spec:
+  selector: {app: modele}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
