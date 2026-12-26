@@ -80,6 +80,7 @@ Dans le dépôt GitHub, onglet **Settings** :
 4. **Secrets and variables > Actions > Variables** : ajouter `DOMAINE`, par exemple `20.1.2.3.nip.io`.
 
 Après une nouvelle création du serveur, refaire les points 2 et 4 : l'adresse et les accès ont changé.
+Le serveur démarre avec la version écrite dans `k8s/base/kustomization.yaml`. La prochaine livraison y met la plus récente.
 
 ## 5. Livrer une version
 
