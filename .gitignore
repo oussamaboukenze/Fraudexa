@@ -2,6 +2,10 @@
 .env.*
 !.env.example
 api/target/
+api/data/
+api/node_modules/
+api/test-results/
+api/playwright-report/
 .tools/
 .idea/
 .vscode/

@@ -1,0 +1,11 @@
+{
+  "name": "fraudexa-web-tests",
+  "private": true,
+  "description": "Tests navigateur uniquement : la page n'a aucune dépendance JavaScript à l'exécution.",
+  "scripts": {
+    "test:web": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

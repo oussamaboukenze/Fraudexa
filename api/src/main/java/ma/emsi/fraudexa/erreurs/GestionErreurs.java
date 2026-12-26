@@ -1,6 +1,10 @@
 package ma.emsi.fraudexa.erreurs;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -11,16 +15,30 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 @RestControllerAdvice
 public class GestionErreurs extends ResponseEntityExceptionHandler {
+    private static final Logger JOURNAL = LoggerFactory.getLogger(GestionErreurs.class);
+
     @Override
     protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers,
                                                           HttpStatusCode status, WebRequest request) {
         // Ignorer les détails techniques : ils peuvent contenir la valeur refusée.
-        return new ResponseEntity<>(probleme(status.value()), headers, status);
+        var probleme = probleme(status.value());
+        if (status.value() == 400 && request.getDescription(false).endsWith("/avis")) {
+            probleme.setDetail("Envoyez un objet JSON avec un champ correct valant true ou false.");
+        }
+        return new ResponseEntity<>(probleme, headers, status);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException exception, HttpHeaders headers,
+                                                        HttpStatusCode status, WebRequest request) {
+        // Un identifiant qui n'est pas un UUID ne désigne aucune analyse.
+        return createResponseEntity(null, headers, HttpStatus.NOT_FOUND, request);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> erreurInattendue(Exception exception) {
-        // Ne pas journaliser l'exception : certaines exceptions contiennent le corps JSON.
+        // Le type suffit au diagnostic ; le texte de l'exception pourrait contenir le corps JSON.
+        JOURNAL.error("Erreur inattendue : {}", exception.getClass().getName());
         return ResponseEntity.internalServerError().body(probleme(500));
     }
 

@@ -6,23 +6,21 @@ explicable, des raisons et un conseil, avec du code simple à présenter à l'or
 
 **Fraudexa donne un avis, pas une garantie. Ne communiquez jamais un code ou un mot de passe.**
 
-## État : jalon 1
+## État : jalon 3
 
-Ce jalon contient Spring Boot, sept règles, `POST /api/analyses` en mode `DEGRADE`
-et `GET /actuator/health`. Aucun message ni résultat n'est enregistré : l'identifiant
-UUID est renvoyé dans la réponse mais n'est pas encore consultable.
+L'application contient Spring Boot, sept règles, une base de données, la page web
+française à la racine `/` et `GET /actuator/health`. L'analyse fonctionne en mode
+`DEGRADE` (règles seules). Le **résultat** est enregistré : on peut le consulter,
+donner un avis et voir des statistiques. Le **message** n'est jamais enregistré.
 
-Les jalons suivants, à démarrer après validation, sont :
-
-1. **Réalisé dans ce jalon :** API et règles.
-2. Page web française, accessible et adaptée au mobile.
-3. PostgreSQL / H2 local, migrations, consultation, avis et statistiques.
+1. **Réalisé :** API et règles.
+2. **Réalisé :** page web française, utilisable au clavier et adaptée au mobile.
+3. **Réalisé :** PostgreSQL / H2 local, migrations, consultation, avis et statistiques.
 4. Service Python, données synthétiques, entraînement, évaluation et mode `COMPLET`.
 5. Documentation finale et vérification des deux services.
 
-Il n'y a donc pas encore de base de données, de service Python ou de page à ouvrir
-à la racine du serveur. Les tests des avis, des statistiques, de la base et du
-repli après panne du modèle appartiennent aux jalons correspondants.
+Il n'y a pas encore de service Python. Les tests du repli après panne du modèle
+appartiennent au jalon 4.
 
 ## Prérequis et versions
 
@@ -51,6 +49,10 @@ $env:JAVA_HOME = 'C:\Users\PC\.jdks\jbr-21.0.11'
 
 Sur une autre machine, remplacer `JAVA_HOME` par le chemin de son JDK 21.
 Arrêter le serveur avec `Ctrl+C`.
+
+Ouvrir ensuite **http://127.0.0.1:8080/** dans un navigateur. Les fichiers HTML,
+CSS et JavaScript sont servis directement par Spring, sur le même port que l'API.
+Aucun second serveur, outil de compilation web ou service externe n'est nécessaire.
 
 Si le téléchargement du wrapper est indisponible mais Maven est déjà installé,
 utiliser `mvn -B -ntp verify` puis `mvn spring-boot:run` dans `api/`.
@@ -95,6 +97,9 @@ déploiement se lisent dans les variables d'environnement :
 | --- | --- | --- |
 | `SERVER_ADDRESS` | `127.0.0.1` | Adresse d'écoute locale |
 | `SERVER_PORT` | `8080` | Port HTTP |
+| `DB_URL` | fichier H2 `api/data/fraudexa` | Adresse JDBC de la base |
+| `DB_USER` | `sa` | Utilisateur de la base |
+| `DB_PASSWORD` | vide | Mot de passe de la base, à ne jamais versionner |
 
 `.env.example` documente ces variables. **Spring ne charge pas automatiquement les
 fichiers `.env`.** Définir les variables dans le terminal avant le démarrage :
@@ -109,7 +114,75 @@ export SERVER_PORT=8081
 
 Ne pas activer la journalisation des corps HTTP dans Spring, un débogueur ou un
 proxy. Les réglages fournis masquent les détails de validation et désactivent les
-journaux d'accès Tomcat. Aucun secret n'est nécessaire pour ce jalon.
+journaux d'accès Tomcat. Avec H2, aucun secret n'est nécessaire.
+
+## Base de données
+
+Sans configuration, les résultats vont dans un fichier **H2** créé dans `api/data/`
+(ignoré par Git) quand on démarre depuis `api/`. Une seule instance peut ouvrir ce
+fichier à la fois. Pour repartir de zéro, arrêter l'application puis supprimer `api/data/`.
+
+Pour utiliser **PostgreSQL**, créer un utilisateur et une base, par exemple dans `psql` :
+
+```sql
+create user fraudexa password 'choisir-un-mot-de-passe';
+create database fraudexa owner fraudexa;
+```
+
+puis définir les variables avant le démarrage :
+
+```powershell
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/fraudexa'
+$env:DB_USER = 'fraudexa'
+$env:DB_PASSWORD = 'le-mot-de-passe-choisi'
+```
+
+Flyway crée les tables au démarrage avec
+`src/main/resources/db/migration/V1__creer_analyses.sql`, identique pour les deux
+bases. Hibernate vérifie ensuite que les tables correspondent au code. Une migration
+déjà appliquée ne se modifie pas : ajouter un fichier `V2__...sql`.
+
+| Table | Contenu |
+| --- | --- |
+| `analyses` | Identifiant, date, score, niveau, mode, version du modèle, avis (vide, vrai ou faux) |
+| `signaux` | Raisons fixes de chaque analyse, dans leur ordre d'affichage |
+
+Si la base est inaccessible au démarrage, l'application ne démarre pas. Si elle tombe
+ensuite, l'analyse répond `500`. Les résultats ne sont pas supprimés automatiquement.
+
+## Page web
+
+- Saisie avec sens de lecture automatique (`dir="auto"`) et compteur UTF-16
+  identique à la validation Java. Un message dépassant 1 000 caractères est
+  conservé dans le champ, signalé et bloqué avant l'envoi : aucun tronquage silencieux.
+- Trois exemples clairement fictifs : paiement urgent en darija, code reçu en
+  français et demande de code en arabe. Un exemple remplit le champ sans envoyer
+  de requête ; l'utilisateur déclenche l'analyse.
+- Présentation en conversation : le message reçu est une bulle, l'analyse est la
+  réponse. La jauge est une bulle qui se remplit selon le score. Le bleu cobalt
+  représente la protection ; menthe, ambre et rouge sont réservés aux trois niveaux.
+- Score, niveau en texte et en couleur, raisons et conseil. Un avis clair indique
+  le mode `DEGRADE`. Le rappel de prudence reste présent, quel que soit le résultat.
+- Chargement avec contrôles temporairement bloqués, erreurs explicites, délai
+  maximal de 15 secondes côté navigateur et possibilité de réessayer. Modifier
+  le message masque l'ancien résultat pour ne pas le confondre avec une nouvelle analyse.
+- Navigation au clavier, lien d'évitement, focus visible, annonces des états,
+  focus placé sur le résultat ou l'erreur, mise en page à une colonne sur petit écran.
+  Aucun texte sous 12 pixels, consignes de prudence à 14 pixels au moins, contrastes mesurés
+  à 4,5:1 au minimum pour le texte et 3:1 pour le contour du champ. Sans JavaScript,
+  un avis placé avant le formulaire explique pourquoi l'analyse est impossible.
+- Aucune dépendance JavaScript à l'exécution, police distante, publicité,
+  statistique d'usage ou ressource externe. Aucun message dans l'URL, le stockage
+  navigateur, la console ou un lien cliquable. Les contenus dynamiques sont
+  rendus avec `textContent` et des éléments DOM, jamais interprétés comme du HTML.
+
+- « Résultat correct ? » enregistre l'avis Oui ou Non, que l'on peut changer. Un échec
+  est annoncé et l'avis n'est alors pas affiché comme enregistré.
+- « Lien vers ce résultat » ouvre `/#analyse=<identifiant>`. Il montre le résultat, pas
+  le message. Toute personne ayant le lien peut le consulter et changer l'avis : il n'y
+  a pas de compte utilisateur.
+- « Les analyses enregistrées » affiche uniquement des totaux. Si les statistiques sont
+  indisponibles, la section disparaît sans gêner l'analyse.
 
 ## API
 
@@ -166,6 +239,18 @@ Réponse attendue, avec un UUID différent à chaque appel :
 Dans ce jalon, `DEGRADE` signifie que seules les règles sont disponibles ; aucun
 appel au modèle n'est tenté. Le code HTTP est `200` pour une analyse valide.
 
+### Consulter, donner un avis, voir les statistiques
+
+| Requête | Réponse |
+| --- | --- |
+| `GET /api/analyses/{id}` | `200` : mêmes champs, plus `dateCreation` et `avisCorrect` (`null`, `true` ou `false`) |
+| `PUT /api/analyses/{id}/avis` avec `{"correct":true}` | `204` : avis enregistré ; un nouvel appel le remplace |
+| `GET /api/statistiques` | `200` : `total`, `faibles`, `suspects`, `eleves`, `avisCorrects`, `avisIncorrects` |
+
+Un identifiant inconnu ou mal formé donne `404`, un avis invalide `400`. Les
+statistiques d'avis disent ce que pensent les utilisateurs ; ce n'est pas une mesure
+scientifique de la précision.
+
 ### Erreurs et santé
 
 Les erreurs sont des Problem Details RFC 9457 en français, avec le type de
@@ -184,7 +269,7 @@ contenu `415`. Exemple de champs d'une erreur de validation :
 Le champ `type` peut être omis par Spring : sa valeur implicite est alors
 `about:blank`, conformément à la [section 3.1.1 de RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.1).
 
-`GET /actuator/health` renvoie `{"status":"UP"}` si le service fonctionne.
+`GET /actuator/health` renvoie `"status":"UP"` si le service et sa base fonctionnent.
 C'est le seul endpoint Actuator exposé ; les détails internes sont masqués.
 
 ## Règles et limites connues
@@ -239,9 +324,10 @@ Le score est la somme plafonnée à 100. `FAIBLE` couvre 0–29, `SUSPECT` 30–
 
 ## Confidentialité
 
-Le corps du message reste uniquement en mémoire pendant la requête. Il n'existe
-à ce stade ni stockage, ni cache de résultats, ni journalisation applicative du
-message. Même `DemandeAnalyse.toString()` masque son contenu. Les erreurs
+Le corps du message reste uniquement en mémoire pendant la requête. La base n'a aucune
+colonne pour le recevoir : seuls le score, le niveau et des raisons fixes sont
+enregistrés. Le message n'est ni mis en cache ni journalisé. Pour une erreur interne,
+seul le type de l'exception est journalisé, jamais son texte. Même `DemandeAnalyse.toString()` masque son contenu. Les erreurs
 n'utilisent ni la valeur refusée ni le texte de l'exception.
 
 Un lien trouvé dans un message n'est jamais ouvert, téléchargé ou résolu : seules
@@ -249,8 +335,7 @@ une expression régulière et `URI.getHost()` examinent sa syntaxe localement.
 
 Les tests utilisent un marqueur fictif pour vérifier son absence des réponses et
 de la sortie des journaux, y compris pour des entrées trop longues ou mal formées.
-La vérification en base sera ajoutée **avec la base au jalon 3** ; elle n'est pas
-simulée dans ce jalon.
+Un test relit aussi les deux tables et vérifie que ce marqueur n'y figure pas.
 
 ## Fichiers importants
 
@@ -260,17 +345,27 @@ api/
   mvnw / mvnw.cmd                  Maven Wrapper
   src/main/java/ma/emsi/fraudexa/
     FraudexaApplication.java       Démarrage
-    analyse/                      Contrat HTTP, service, score et niveaux
+    analyse/                      Contrat HTTP, service, niveaux, entité et accès à la base
+    statistiques/                 Totaux des analyses et des avis
     config/ConfigurationJson.java  Refus des conversions implicites en texte
     erreurs/GestionErreurs.java    Erreurs françaises sans données sensibles
     regles/                       Interface, sept règles, normalisation, lexiques
   src/main/resources/
     application.properties        Configuration et confidentialité
+    db/migration/                 Création des tables par Flyway
+    static/index.html             Page web française
+    static/styles.css             Mise en page et styles adaptatifs
+    static/app.js                 Validation, appel API et affichage sûr
+    static/favicon.svg            Icône locale
     regles/fr.properties          Expressions françaises
     regles/ar.properties          Expressions arabes
     regles/darija.properties       Darija en deux écritures
     regles/domaines.properties     Raccourcisseurs et marques
   src/test/java/ma/emsi/fraudexa/  Tests JUnit et API
+  src/test/resources/config/      Base H2 en mémoire pour les tests
+  tests/web/analyse.spec.js        Tests navigateur de la page
+  playwright.config.js            Démarrage du JAR pour ces tests
+  package.json                    Dépendances de test uniquement
 .env.example                      Variables d'environnement documentées
 ```
 
@@ -285,7 +380,7 @@ la darija, la normalisation, les limites 29/30 et 59/60, le plafonnement à 100,
 les messages légitimes difficiles, l'exemple imposé, les entrées invalides, les
 erreurs françaises, la confidentialité des journaux et l'exposition d'Actuator.
 
-Résultats réellement obtenus le 25 décembre 2026 sous Windows, avec Java 21.0.11
+Résultats obtenus au jalon 1, le 25 décembre 2026, sous Windows, avec Java 21.0.11
 et `mvnw.cmd -B -ntp verify` : **107 tests, 0 échec, 0 erreur, 0 ignoré ; BUILD SUCCESS**.
 Le JAR a aussi été lancé sur un port local temporaire : santé `UP`, exemple
 imposé `200 / 60 / ELEVE / DEGRADE` avec trois raisons, message vide et trop long
@@ -294,3 +389,61 @@ et des journaux. Le processus de vérification a ensuite été arrêté.
 
 Ces résultats vérifient le comportement programmé sur les cas de test ; ils ne
 mesurent pas la précision de détection sur des arnaques réelles.
+
+### Tests navigateur du jalon 2
+
+Node.js 20 ou supérieur est nécessaire **uniquement pour ces tests**. La page
+fonctionne sans Node.js. Playwright est fixé à la version 1.66.1 et ses dépendances
+exactes sont conservées dans `package-lock.json`. Les navigateurs de test se
+téléchargent une fois ; aucun compte ni API payante n'est requis.
+
+Depuis `api/`, après `mvnw.cmd -B -ntp verify` (ou `./mvnw -B -ntp verify`) :
+
+```powershell
+# Windows ; JAVA_HOME doit toujours désigner le JDK 21.
+npm.cmd ci
+npx.cmd playwright install chromium
+npm.cmd run test:web
+```
+
+```bash
+# Linux / macOS
+npm ci
+npx playwright install chromium
+npm run test:web
+```
+
+Sur Linux, les dépendances système du navigateur peuvent être nécessaires : voir
+la [documentation Playwright](https://playwright.dev/docs/browsers#install-system-dependencies).
+Les tests lancent et arrêtent eux-mêmes le JAR sur `127.0.0.1:18082`. Ce port de
+test doit être libre ; `WEB_TEST_PORT` permet d'en choisir un autre. Aucun serveur
+web supplémentaire n'est lancé. Il faut reconstruire le JAR après une modification
+du HTML, du CSS ou du JavaScript avant de relancer les tests navigateur.
+
+Chaque scénario s'exécute dans Chromium à 1440 × 1000 et à 390 × 844 pixels ; un
+scénario vérifie aussi la largeur de 320 pixels. Les exemples utilisent la vraie
+API Java. Les erreurs réseau, les réponses malformées, le délai et `COMPLET` sont
+simulés pour vérifier l'interface : cela ne valide pas le modèle Python, encore absent.
+Les captures de contrôle sont écrites dans `api/test-results/`, ignoré par Git.
+
+Résultats obtenus au jalon 3, le 26 décembre 2026, sous Windows avec Java 21.0.11 :
+**126 tests Java et 54 tests navigateur** (27 scénarios dans les deux formats), **0 échec**.
+Les contrastes ont été mesurés séparément de 320 à 1440 pixels ; ils ne font pas
+partie de la suite automatique. Aucun essai avec un lecteur d'écran réel n'a été fait.
+
+Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. Les 126 tests Java
+ont aussi réussi sur un PostgreSQL 18.7 temporaire. Pour refaire cet essai sur une base
+**réservée aux tests** (ils y ajoutent des analyses) :
+
+```powershell
+$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5432/fraudexa_tests'
+$env:SPRING_DATASOURCE_USERNAME = 'fraudexa'
+$env:SPRING_DATASOURCE_PASSWORD = 'le-mot-de-passe-choisi'
+.\mvnw.cmd -B -ntp test
+```
+
+Avec les deux bases, une analyse et son avis ont été relus après l'arrêt brutal puis le
+redémarrage de l'application.
+
+Sous Windows, `verify` échoue avec `Unable to rename ... .jar` si l'application
+tourne encore depuis `target/` : l'arrêter avec `Ctrl+C` avant de reconstruire.

@@ -152,4 +152,19 @@ class AnalyseApiTest {
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(jsonPath("$.title").value("Format de requête non accepté"));
     }
+
+    @Test
+    void laRacineSertLaPageDAccueil() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("index.html"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/index.html", "/styles.css", "/app.js", "/favicon.svg"})
+    void lesRessourcesWebSontServiesParLaMemeApplication(String chemin) throws Exception {
+        var reponse = mvc.perform(get(chemin)).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(reponse.getContentAsByteArray()).isNotEmpty();
+        assertThat(reponse.getHeader("Access-Control-Allow-Origin")).isNull();
+    }
 }
