@@ -6,7 +6,25 @@ explicable, des raisons et un conseil, avec du code simple à présenter à l'or
 
 **Fraudexa donne un avis, pas une garantie. Ne communiquez jamais un code ou un mot de passe.**
 
-## État : jalon 4
+## Sommaire
+
+- [Prérequis et versions](#prérequis-et-versions)
+- [Démarrer sous Windows (PowerShell)](#démarrer-sous-windows-powershell)
+- [Démarrer sous Linux / macOS](#démarrer-sous-linux--macos)
+- [Démarrer avec Docker](#démarrer-avec-docker)
+- [Configuration](#configuration)
+- [Base de données](#base-de-données)
+- [Modèle Python et mode COMPLET](#modèle-python-et-mode-complet)
+- [Page web](#page-web)
+- [API](#api)
+- [Règles et limites connues](#règles-et-limites-connues)
+- [Confidentialité](#confidentialité)
+- [Fichiers importants](#fichiers-importants)
+- [Branches et commits](#branches-et-commits)
+- [Vérifier](#vérifier)
+- [Licence](#licence)
+
+## État
 
 L'application contient Spring Boot, sept règles, une base de données, la page web
 française à la racine `/` et `GET /actuator/health`. Un service Python ajoute l'avis d'un modèle
@@ -20,7 +38,9 @@ est protégée par un plafond de taille, une limitation de débit et des en-têt
 2. **Réalisé :** page web française, utilisable au clavier et adaptée au mobile.
 3. **Réalisé :** PostgreSQL / H2 local, migrations, consultation, avis et statistiques.
 4. **Réalisé :** service Python, données synthétiques et jeux publics, entraînement, évaluation et mode `COMPLET`.
-5. Documentation finale et vérification des deux services.
+5. **Réalisé :** images Docker et lancement complet avec Compose.
+
+La suite du projet porte sur le DevOps : pipeline, Kubernetes, infrastructure en code et supervision.
 
 ## Prérequis et versions
 
@@ -603,6 +623,35 @@ docker-compose.yml                API, modèle et PostgreSQL ensemble
 LICENSE                            Licence MIT
 .env.example                      Variables d'environnement documentées
 ```
+
+## Branches et commits
+
+| Branche | Rôle |
+|---|---|
+| `main` | Version stable. On n'y pousse jamais directement : seulement par pull request. |
+| `develop` | Réunit le travail terminé avant de le passer dans `main`. |
+| `feat/…`, `fix/…`, `docs/…` | Une branche courte par sujet, créée depuis `develop`. |
+
+Le trajet d'une modification : `feat/sujet` → `develop` → pull request → `main`.
+
+```bash
+git switch develop
+git switch -c feat/sujet
+# modifier, tester (voir « Vérifier »), puis :
+git commit -m "feat(api): ajouter une regle"
+git push -u origin feat/sujet
+```
+
+Chaque message de commit suit la forme `type(partie): résumé`. Le résumé dit ce qui change.
+
+| Type | Usage | Exemple du dépôt |
+|---|---|---|
+| `feat` | Nouvelle fonction | `feat(api): ajouter le mode COMPLET avec repli sur les regles` |
+| `fix` | Correction | `fix: corriger les points faibles de detection, d'API et de livraison` |
+| `docs` | Documentation | `docs: documenter le modele, son evaluation et l'architecture` |
+| `merge` | Fusion de branches | `merge: integrer Docker et Compose dans develop` |
+
+Les mots de passe restent dans `.env`, ignoré par Git. Seul `.env.example`, sans secret, est versionné.
 
 ## Vérifier
 
