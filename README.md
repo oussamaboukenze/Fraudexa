@@ -89,6 +89,35 @@ Sous PowerShell, utiliser explicitement le Java sélectionné :
 & "$env:JAVA_HOME\bin\java.exe" -jar target/fraudexa-0.1.0-SNAPSHOT.jar
 ```
 
+## Démarrer avec Docker
+
+Seul Docker est nécessaire. Créer à la racine un fichier `.env`, ignoré par Git, avec un mot
+de passe de votre choix pour la base : `DB_PASSWORD=...`. Puis :
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+La page est sur <http://localhost:8080> ; `PORT_WEB=8081` dans `.env` change ce port. La première
+construction télécharge les images, les dépendances et les jeux publics, puis entraîne le modèle.
+
+| Service | Image | Rôle |
+| --- | --- | --- |
+| `api` | `api/Dockerfile` | Page web et API Java, seul service ouvert, sur `127.0.0.1` |
+| `modele` | `modele/Dockerfile` | Prédictions Python ; sans lui, l'API passe en `DEGRADE` |
+| `db` | `postgres:17-alpine` | Résultats, gardés dans le volume `donnees-db` |
+
+- **Deux étapes par image** : la première compile ou entraîne, la seconde ne garde que le nécessaire.
+- `api` et `modele` tournent avec l'utilisateur `10001`, sans privilège Linux, sur un disque en
+  lecture seule. Aucun mot de passe n'est dans une image.
+- `db` et `modele` sont sur un réseau interne sans accès à Internet.
+- `docker compose down` arrête tout et garde les données ; ajouter `-v` les **supprime**.
+- Changer `DB_PASSWORD` après le premier démarrage ne change pas le mot de passe déjà enregistré
+  dans le volume de la base.
+- Derrière Docker, tous les clients peuvent avoir la même adresse IP pour l'API : ils partagent
+  alors la même limite d'analyses par minute.
+
 ## Configuration
 
 Le serveur écoute par défaut sur `http://127.0.0.1:8080`. Les paramètres de
@@ -104,6 +133,7 @@ déploiement se lisent dans les variables d'environnement :
 | `MODELE_URL` | `http://127.0.0.1:8000` | Adresse du service Python (vide : règles seules) |
 | `MODELE_DELAI_MS` | `1500` | Attente maximale du modèle avant le repli |
 | `MODELE_PORT` | `8000` | Port du service Python, à accorder avec `MODELE_URL` |
+| `MODELE_HOTE` | `127.0.0.1` | Adresse d'écoute du service Python (`0.0.0.0` dans son image) |
 | `LIMITE_CORPS_OCTETS` | `16384` | Taille maximale d'un corps JSON en octets (`413` au-delà) |
 | `LIMITE_ANALYSES_PAR_MINUTE` | `30` | Analyses `POST` par minute et par adresse IP (`0` désactive) |
 | `LIMITE_AVIS_PAR_MINUTE` | `60` | Avis `PUT` par minute et par adresse IP (`0` désactive) |
@@ -294,7 +324,7 @@ avec le service démarré ou arrêté.
 | `POST /predictions` avec `{"message":"..."}` | `200` : `{"probabilite":0.78,"version":"tfidf-logreg-be885295"}` |
 | `GET /sante` | `200` : `{"status":"UP","version":"..."}` |
 
-Une entrée invalide donne `400` sans recopier la valeur. Le service n'écoute que sur
+Une entrée invalide donne `400` sans recopier la valeur. Par défaut, le service n'écoute que sur
 `127.0.0.1`, n'a pas d'authentification et n'est pas destiné à être exposé. Il ne journalise
 ni les requêtes ni les messages. Le modèle enregistré (`artefacts/`, ignoré par Git) est un
 fichier joblib : n'en charger aucun venu d'ailleurs, car il peut exécuter du code.
@@ -568,6 +598,7 @@ modele/
   service.py                      Service HTTP local
   comparer.py                     Mesure de l'application, avec ou sans modèle
   tests/                          Tests Python
+docker-compose.yml                API, modèle et PostgreSQL ensemble
 .github/workflows/ci.yml          Intégration continue : Python, Maven, Playwright et JAR
 LICENSE                            Licence MIT
 .env.example                      Variables d'environnement documentées
@@ -656,10 +687,9 @@ partie de la suite automatique. Aucun essai avec un lecteur d'écran réel n'a �
 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute les tests Python, `mvnw verify` puis les tests
 Playwright sur Ubuntu à chaque poussée sur `main` et à chaque demande de fusion.
 
-Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. La testabilité
-PostgreSQL a été vérifiée au jalon 3 avant l'ajout de la migration V2 et de la requête
-agrégée ; ces deux ajouts restent du SQL/JPQL standard mais n'ont pas été rejoués sur
-PostgreSQL dans cet environnement. Pour refaire cet essai sur une base **réservée aux
+Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. Les 174 tests
+Java ont aussi réussi sur PostgreSQL 17, dans un conteneur temporaire, avec les migrations V1
+et V2 (26 décembre 2026). Pour refaire cet essai sur une base **réservée aux
 tests** (ils y ajoutent des analyses) :
 
 ```powershell
