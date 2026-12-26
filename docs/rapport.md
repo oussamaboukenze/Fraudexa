@@ -5,7 +5,7 @@
 Fraudexa analyse un message suspect en français, arabe ou darija et donne un score, des raisons et un conseil.
 L'application a trois services : une API Spring Boot avec sa page web, un modèle Python et une base PostgreSQL.
 
-Le but du projet est de livrer cette application automatiquement, de façon sûre, et de la surveiller.
+Le projet DevOps consiste à livrer cette application automatiquement, à la sécuriser et à la surveiller.
 
 ## 2. Les choix
 
@@ -35,7 +35,7 @@ Pour une vraie production, il faudrait au moins trois machines et une sauvegarde
 
 ## 4. Résultats mesurés
 
-Ces essais ont été faits le 26 décembre 2026 sur un cluster K3s local, dans Docker.
+J'ai fait ces essais le 26 décembre 2026 sur un cluster K3s local, dans Docker.
 
 | Exigence | Essai | Résultat |
 | --- | --- | --- |
@@ -57,21 +57,46 @@ Ces essais ont été faits le 26 décembre 2026 sur un cluster K3s local, dans D
 
 Les alertes reçues sont dans [`preuves/alertes.txt`](preuves/alertes.txt). Pendant l'essai local, un petit serveur remplaçait Slack.
 
+Le même jour, j'ai refait le chemin complet sur le serveur Azure, depuis GitHub :
+
+| Exigence | Essai | Résultat |
+| --- | --- | --- |
+| Déploiement automatique | fusion de `develop` dans `main` | nouvelle version en ligne dans `recette` |
+| Version dangereuse bloquée | branche d'essai avec un test faux et une bibliothèque vulnérable | pipeline arrêté, aucune image ni déploiement |
+| Validation manuelle | accord demandé avant `prod` | `prod` mise à jour après mon accord |
+| Pipeline complet | du commit à la production | 16 minutes 47, attente de l'accord comprise |
+| Retour arrière en moins de 5 minutes | bouton « Retour arrière » sur `dev` | 33 secondes, site toujours en ligne |
+| Panne détectée en moins de 5 minutes | API de `dev` arrêtée | alerte envoyée à Slack en 88 secondes |
+| Environnement détruit | `fraudexa.sh detruire` | 8 ressources supprimées en 3 minutes 7 |
+| Environnement recréé en une commande | `fraudexa.sh creer` | commande finie en 6 minutes 43, sites en ligne après 10 minutes |
+| Environnements isolés | connexion de `dev` et `recette` vers la base de `prod` | refusée |
+
+![Pipeline arrêté par un test faux et une faille critique](preuves/pipeline-bloque.jpg)
+
+![GitHub attend mon accord avant la production](preuves/validation-prod.jpg)
+
+![Pipeline terminé jusqu'à la production](preuves/pipeline-prod.jpg)
+
+![Retour arrière lancé depuis GitHub](preuves/retour-arriere.jpg)
+
+![Alerte reçue dans Slack, puis fin d'alerte](preuves/slack.png)
+
+La création du serveur est dans [`preuves/azure.txt`](preuves/azure.txt).
+
 ## 5. Sécurité
 
-- **Pipeline :** Gitleaks, Semgrep et Trivy bloquent la livraison si un secret ou une faille critique est trouvé.
-- **Secrets :** créés au hasard sur le serveur, chiffrés par Kubernetes, jamais dans Git.
-- **Conteneurs :** jamais administrateurs, disque en lecture seule, aucun droit supplémentaire.
-- **Réseau :** tout est fermé, puis seuls les chemins nécessaires sont ouverts.
-- **Droits :** le compte du pipeline change la version de l'application dans un seul environnement, et rien d'autre.
-- **HTTPS :** les visiteurs passent par HTTPS, avec un certificat Let's Encrypt sur le serveur.
+- Gitleaks, Semgrep et Trivy bloquent la livraison s'ils trouvent un secret ou une faille critique.
+- Les mots de passe sont créés au hasard sur le serveur et chiffrés par Kubernetes. Ils ne sont jamais dans Git.
+- Les conteneurs ne sont pas administrateurs, n'ont aucun droit supplémentaire et leur disque est en lecture seule.
+- Le réseau est fermé par défaut ; j'ouvre seulement les chemins nécessaires.
+- Le compte du pipeline peut seulement changer la version de l'application, dans un seul environnement.
+- Les visiteurs passent par HTTPS, avec un certificat Let's Encrypt.
 
-Limites connues : à l'intérieur du cluster, les services se parlent en HTTP, protégés par les règles réseau.
+Il reste deux limites. À l'intérieur du cluster, les services se parlent en HTTP, protégés par les règles réseau.
 Les images contiennent des failles « élevées » de leur système Linux, mais aucune faille critique.
 
 ## 6. Ce qui reste
 
-- Relier GitHub au serveur et montrer un déploiement complet jusqu'à la production.
 - Mesurer la disponibilité de 99,5 % sur plusieurs jours.
 
 Le guide d'installation et le schéma d'architecture sont dans [`guide.md`](guide.md).

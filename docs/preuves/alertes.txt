@@ -1,3 +1,4 @@
+Essai local, avec un petit serveur à la place de Slack :
 26/Dec/2026 19:19:03 FIRING ApiArretee | dev : l'API ne répond plus.
 26/Dec/2026 19:19:33 FIRING TropErreurs | recette : plus de 5 % des requêtes échouent.
 26/Dec/2026 19:19:33 FIRING ReponseLente | prod : réponse moyenne au-dessus de 300 ms.
@@ -6,3 +7,8 @@
 26/Dec/2026 19:24:33 RESOLVED ReponseLente | prod : réponse moyenne au-dessus de 300 ms.
 26/Dec/2026 19:24:33 RESOLVED TropErreurs | recette : plus de 5 % des requêtes échouent.
 26/Dec/2026 19:24:33 RESOLVED ReponseLente | recette : réponse moyenne au-dessus de 300 ms.
+
+Essai sur Azure, vers le canal Slack #alertes :
+26/Dec/2026 21:32:57 API de dev arrêtée
+26/Dec/2026 21:34:24 FIRING ApiArretee | dev : l'API ne répond plus. (88 secondes)
+26/Dec/2026 21:39:28 RESOLVED ApiArretee | dev : l'API ne répond plus.

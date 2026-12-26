@@ -1,8 +1,8 @@
 # Fraudexa
 
-Projet étudiant d'analyse de messages suspects en français, arabe et darija
-(alphabet arabe et lettres/chiffres latins). L'objectif est de produire un score
-explicable, des raisons et un conseil, avec du code simple à présenter à l'oral.
+Fraudexa analyse un message suspect en français, en arabe ou en darija (alphabet arabe
+ou lettres et chiffres latins). Il donne un score, les raisons de ce score et un conseil.
+C'est un projet étudiant.
 
 **Fraudexa donne un avis, pas une garantie. Ne communiquez jamais un code ou un mot de passe.**
 
@@ -35,15 +35,9 @@ donner un avis et voir des statistiques. Le **message** n'est jamais enregistré
 Les résultats de plus de 30 jours sont purgés automatiquement par défaut, et l'API
 est protégée par un plafond de taille, une limitation de débit et des en-têtes de sécurité.
 
-1. **Réalisé :** API et règles.
-2. **Réalisé :** page web française, utilisable au clavier et adaptée au mobile.
-3. **Réalisé :** PostgreSQL / H2 local, migrations, consultation, avis et statistiques.
-4. **Réalisé :** service Python, données synthétiques et jeux publics, entraînement, évaluation et mode `COMPLET`.
-5. **Réalisé :** images Docker et lancement complet avec Compose.
-6. **Réalisé :** pipeline, Kubernetes, infrastructure en code, déploiement automatique et supervision.
-
-Voir le [guide DevOps](docs/guide.md) (installation et schéma) et le [rapport](docs/rapport.md) (choix et résultats).
-Le serveur cloud reste à créer : il faut un compte Azure.
+L'application se lance en local ou avec Docker Compose. Le pipeline GitHub la teste et la déploie
+sur un serveur Kubernetes, créé sur Azure avec Terraform et Ansible.
+Le [guide DevOps](docs/guide.md) explique l'installation, le [rapport](docs/rapport.md) les choix et les résultats.
 
 ## Prérequis et versions
 
@@ -56,9 +50,8 @@ Le serveur cloud reste à créer : il faut un compte Azure.
   Aucune installation globale de Maven n'est nécessaire. Le premier lancement
   télécharge Maven et les dépendances : une connexion Internet est nécessaire.
 
-Sur la machine utilisée pour ce jalon, le JDK 21 existe déjà dans
-`C:\Users\PC\.jdks\jbr-21.0.11`. Le Java présent par défaut dans le `PATH` peut être
-différent. Les commandes ci-dessous sélectionnent Java 21 pour la session seulement.
+Sur ma machine, le JDK 21 est dans `C:\Users\PC\.jdks\jbr-21.0.11`. Le Java du `PATH`
+peut être une autre version : les commandes ci-dessous choisissent Java 21 pour la session seulement.
 
 ## Démarrer sous Windows (PowerShell)
 
@@ -131,7 +124,7 @@ construction télécharge les images, les dépendances et les jeux publics, puis
 | `modele` | `modele/Dockerfile` | Prédictions Python ; sans lui, l'API passe en `DEGRADE` |
 | `db` | `postgres:17-alpine` | Résultats, gardés dans le volume `donnees-db` |
 
-- **Deux étapes par image** : la première compile ou entraîne, la seconde ne garde que le nécessaire.
+- Chaque image a deux étapes : la première compile ou entraîne, la seconde ne garde que le nécessaire.
 - `api` et `modele` tournent avec l'utilisateur `10001`, sans privilège Linux, sur un disque en
   lecture seule. Aucun mot de passe n'est dans une image.
 - `db` et `modele` sont sur un réseau interne sans accès à Internet.
@@ -323,17 +316,17 @@ Application entière, avec les règles seules, puis avec le modèle entraîné s
 | Jeu manuel | 80 | 78,7 % | 82,9 % | 72,5 % |
 | Dialogues darija réservés | 1 507 | 99,7 % | 99,8 % | 99,8 % |
 
-À lire avec prudence :
+Limites de ces mesures :
 
-- **Le résultat est partagé.** Les jeux publics réduisent les fausses alertes, mais l'application
+- Les jeux publics réduisent les fausses alertes, mais l'application
   trouve 5 arnaques de moins sur le jeu manuel. Avec 80 messages, l'écart reste incertain.
-- **99,7 % n'est pas l'efficacité réelle.** Les dialogues de test ont été fabriqués de la même façon
+- 99,7 % n'est pas l'efficacité réelle. Les dialogues de test ont été fabriqués de la même façon
   que ceux appris. Le modèle en reconnaît en partie le style : il signale aussi 53 % des phrases de
   la *victime* dans les dialogues d'arnaque.
 - Plus de la moitié des publicités arabes déclenchent une alerte.
 - Aucun jeu ouvert n'a été trouvé pour le français : il ne repose que sur des messages fictifs.
 - Le jeu manuel a le même auteur que les gabarits. Beaucoup de ses arnaques évitent les expressions
-  des lexiques, ce qui **désavantage les règles seules**.
+  des lexiques, ce qui désavantage les règles seules.
 - Aucune vraie arnaque n'a été utilisée : ces chiffres ne mesurent pas l'efficacité réelle.
 
 `python entrainer.py` réécrit `evaluation.json` (modèle seul). Pour l'application entière,
@@ -363,17 +356,17 @@ fichier joblib : n'en charger aucun venu d'ailleurs, car il peut exécuter du co
 
 - Saisie avec sens de lecture automatique (`dir="auto"`) et compteur UTF-16
   identique à la validation Java. Un message dépassant 1 000 caractères est
-  conservé dans le champ, signalé et bloqué avant l'envoi : aucun tronquage silencieux.
-- Trois exemples clairement fictifs : paiement urgent en darija, code reçu en
+  conservé dans le champ, signalé et bloqué avant l'envoi. Il n'est jamais coupé.
+- Trois exemples fictifs : paiement urgent en darija, code reçu en
   français et demande de code en arabe. Un exemple remplit le champ sans envoyer
   de requête ; l'utilisateur déclenche l'analyse.
-- Présentation en conversation : le message reçu est une bulle, l'analyse est la
+- La page ressemble à une conversation : le message reçu est une bulle, l'analyse est la
   réponse. La jauge est une bulle qui se remplit selon le score. Le bleu cobalt
   représente la protection ; menthe, ambre et rouge sont réservés aux trois niveaux.
 - Score, niveau en texte et en couleur, raisons et conseil. Un avis clair indique
   le mode `DEGRADE`. Le rappel de prudence reste présent, quel que soit le résultat.
-- Chargement avec contrôles temporairement bloqués, erreurs explicites, délai
-  maximal de 15 secondes côté navigateur et possibilité de réessayer. Modifier
+- Pendant l'analyse, les boutons sont bloqués. Le navigateur attend 15 secondes au plus,
+  puis affiche une erreur et permet de réessayer. Modifier
   le message masque l'ancien résultat pour ne pas le confondre avec une nouvelle analyse.
 - Navigation au clavier, lien d'évitement, focus visible, annonces des états,
   focus placé sur le résultat ou l'erreur, mise en page à une colonne sur petit écran.
@@ -522,7 +515,7 @@ Les raisons sont des textes fixes en français, jamais des extraits du message.
 | Prix, argent facile ou emploi irréaliste | 25 |
 
 Le score des règles est la somme plafonnée à 100 ; le mode `COMPLET` en fait la moyenne avec le modèle. `FAIBLE` couvre 0–29, `SUSPECT` 30–59,
-`ELEVE` 60–100. Il s'agit d'un score heuristique, **pas d'une probabilité de fraude**.
+`ELEVE` 60–100. Ce score n'est pas une probabilité de fraude.
 
 - Une demande de secret exige une expression explicite, telle que « envoyez votre
   code ». « Votre code est 123456, ne le partagez pas » ne déclenche pas cette
@@ -552,8 +545,8 @@ Le score des règles est la somme plafonnée à 100 ; le mode `COMPLET` en fait 
 - Un vrai rappel de facture, une livraison ou un avertissement bancaire peuvent
   comporter un lien, un paiement ou une urgence. Ces signaux ne prouvent rien à
   eux seuls. Un score faible ne garantit pas non plus l'absence d'arnaque.
-- Aucune métrique de détection réelle n'est revendiquée. Les arnaques d'entraînement et de
-  test sont fictives ou synthétiques ; elles ne mesurent pas l'efficacité sur de vraies arnaques.
+- Je n'ai pas mesuré l'efficacité sur de vraies arnaques : celles de l'entraînement et du test
+  sont fictives ou synthétiques.
 
 ## Confidentialité
 
@@ -571,8 +564,8 @@ une expression régulière et `URI.getHost()` examinent sa syntaxe localement.
 Les réponses API portent `Cache-Control: no-store` et les en-têtes de sécurité décrits
 plus haut. Le filtre de protection plafonne le corps lu en mémoire (16 Kio par défaut)
 sans le conserver, et le compteur de débit par adresse IP reste en mémoire sans être
-journalisé. Les résultats enregistrés sont supprimés après 30 jours par défaut ; réduire
-`RETENTION_JOURS` ou laisser `0` ne conviendra donc pas si vous voulez les conserver.
+journalisé. Les résultats enregistrés sont supprimés après 30 jours par défaut. Pour les
+garder plus longtemps, augmenter `RETENTION_JOURS` ; `0` les garde sans limite.
 
 Les tests utilisent un marqueur fictif pour vérifier son absence des réponses et
 de la sortie des journaux, y compris pour des entrées trop longues ou mal formées.
@@ -666,7 +659,7 @@ Les mots de passe restent dans `.env`, ignoré par Git. Seul `.env.example`, san
 ## Vérifier
 
 Exécuter `verify` avec les commandes ci-dessus. Maven compile, lance tous les
-tests et construit le JAR exécutable. Les rapports réels sont produits dans
+tests et construit le JAR exécutable. Les rapports sont dans
 `api/target/surefire-reports/` (ce dossier n'est pas versionné).
 
 La suite vérifie chaque règle dans les trois langues et les deux écritures de
@@ -674,17 +667,20 @@ la darija, la normalisation, les limites 29/30 et 59/60, le plafonnement à 100,
 les messages légitimes difficiles, l'exemple imposé, les entrées invalides, les
 erreurs françaises, la confidentialité des journaux et l'exposition d'Actuator.
 
-Résultats obtenus au jalon 1, le 25 décembre 2026, sous Windows, avec Java 21.0.11
-et `mvnw.cmd -B -ntp verify` : **107 tests, 0 échec, 0 erreur, 0 ignoré ; BUILD SUCCESS**.
-Le JAR a aussi été lancé sur un port local temporaire : santé `UP`, exemple
-imposé `200 / 60 / ELEVE / DEGRADE` avec trois raisons, message vide et trop long
-`400`, `/actuator/env` `404`. Le texte fictif soumis était absent des réponses
-et des journaux. Le processus de vérification a ensuite été arrêté.
+J'ai aussi lancé le JAR à la main : santé `UP`, exemple imposé `200 / 60 / ELEVE / DEGRADE`
+avec trois raisons, message vide ou trop long `400`, `/actuator/env` `404`. Le texte envoyé
+n'apparaissait ni dans les réponses ni dans les journaux.
 
-Ces résultats vérifient le comportement programmé sur les cas de test ; ils ne
-mesurent pas la précision de détection sur des arnaques réelles.
+| Date | Tests Java | Tests Python | Tests navigateur | Échecs |
+| --- | ---: | ---: | ---: | ---: |
+| 25 décembre 2026, règles et API | 107 | | | 0 |
+| 26 décembre 2026, base de données et page web | 146 | | 54 | 0 |
+| 26 décembre 2026, modèle Python | 174 | 25 | 54 | 0 |
 
-### Tests navigateur du jalon 2
+Ces essais ont été faits sous Windows avec Java 21.0.11. Les 54 tests navigateur sont 27 scénarios
+dans deux formats d'écran. Un test Python est ignoré sans les jeux publics.
+
+### Tests navigateur
 
 Node.js 20 ou supérieur est nécessaire **uniquement pour ces tests**. La page
 fonctionne sans Node.js. Playwright est fixé à la version 1.66.1 et ses dépendances
@@ -722,18 +718,15 @@ API Java. Les erreurs réseau, les réponses malformées, le délai et `COMPLET`
 simulés pour vérifier l'interface ; le vrai modèle est désactivé dans ces tests.
 Les captures de contrôle sont écrites dans `api/test-results/`, ignoré par Git.
 
-Résultats obtenus au jalon 3 avec les correctifs, le 26 décembre 2026, sous Windows avec
-Java 21.0.11 : **146 tests Java et 54 tests navigateur** (27 scénarios dans les deux
-formats), **0 échec**. `mvnw.cmd -B -ntp verify` produit le JAR exécutable avec
-**BUILD SUCCESS**. Les tests navigateur vérifient aussi l'absence d'erreur console sous
-la politique de sécurité et le remplissage effectif de la jauge.
+Les tests navigateur vérifient aussi que la jauge se remplit et que la console ne montre
+aucune erreur sous la politique de sécurité.
 
-Résultats obtenus au jalon 4, le 26 décembre 2026, sur la même machine : **174 tests Java,
-25 tests Python et 54 tests navigateur, 0 échec** (un test Python est ignoré sans les jeux publics). Les tests Java remplacent le modèle par un
-faux service local (lent, arrêté, en erreur, réponses invalides) : ils ne nécessitent pas Python.
-Les deux vrais services ont aussi été lancés ensemble, à la main : `COMPLET`, arrêt brutal du
-modèle, analyses en `DEGRADE`, relance, retour en `COMPLET`, message absent des deux journaux.
-Cet essai ne fait pas partie de la suite automatique.
+### Autres essais
+
+Les tests Java remplacent le modèle par un faux service local (lent, arrêté, en erreur, réponses
+invalides) : ils n'ont pas besoin de Python. J'ai aussi lancé les deux vrais services ensemble, à la
+main : `COMPLET`, arrêt brutal du modèle, analyses en `DEGRADE`, relance, retour en `COMPLET`.
+Le message n'était dans aucun des deux journaux.
 
 Les tests couvrent en plus les liens en majuscules, les variantes de lettres arabes,
 les faux positifs de marques (`notpaypal.example`, `myameli.example`), le refus `413`
@@ -741,8 +734,8 @@ d'un corps trop volumineux, la limitation de débit `429`, le conflit optimiste 
 les en-têtes de sécurité, la requête agrégée des statistiques et la purge des analyses
 anciennes avec leurs signaux.
 
-Les contrastes ont été mesurés séparément de 320 à 1440 pixels ; ils ne font pas
-partie de la suite automatique. Aucun essai avec un lecteur d'écran réel n'a été fait.
+J'ai mesuré les contrastes à part, de 320 à 1440 pixels ; la suite automatique ne les vérifie
+pas. Je n'ai pas essayé la page avec un vrai lecteur d'écran.
 Les mêmes tests s'exécutent sur GitHub à chaque push : voir [Pipeline](#pipeline).
 
 Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. Les 174 tests
