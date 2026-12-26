@@ -58,4 +58,6 @@ def predire(demande: Demande):
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("MODELE_PORT", "8000")), access_log=False)
+    # Hors conteneur, rester sur 127.0.0.1 : ce service n'a pas d'authentification.
+    uvicorn.run(app, host=os.environ.get("MODELE_HOTE", "127.0.0.1"),
+                port=int(os.environ.get("MODELE_PORT", "8000")), access_log=False)

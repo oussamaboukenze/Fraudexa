@@ -1,0 +1,72 @@
+# Fraudexa complet sur une machine : docker compose up -d --build
+# Le fichier .env (jamais dans Git) doit contenir DB_PASSWORD ; voir .env.example.
+name: fraudexa
+
+services:
+  api:
+    build: ./api
+    image: fraudexa-api:local
+    ports:
+      - "127.0.0.1:${PORT_WEB:-8080}:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/fraudexa
+      DB_USER: fraudexa
+      DB_PASSWORD: ${DB_PASSWORD:?ajoutez DB_PASSWORD dans le fichier .env}
+      MODELE_URL: http://modele:8000
+    # Pas de dépendance envers « modele » : sans lui, l'API répond avec les règles seules.
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 40s
+    networks: [web, interne]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  modele:
+    build: ./modele
+    image: fraudexa-modele:local
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/sante', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 20s
+    networks: [interne]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fraudexa
+      POSTGRES_USER: fraudexa
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?ajoutez DB_PASSWORD dans le fichier .env}
+    volumes:
+      - donnees-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraudexa -d fraudexa"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [interne]
+    restart: unless-stopped
+
+networks:
+  web:
+  # Sans accès à Internet : la base et le modèle ne parlent qu'à l'API.
+  interne:
+    internal: true
+
+volumes:
+  donnees-db:
