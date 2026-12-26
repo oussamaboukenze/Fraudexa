@@ -15,7 +15,7 @@ Le but du projet est de livrer cette application automatiquement, de façon sûr
 | Images | Docker, registre GitHub | une image par service, versionnée par le SHA du commit |
 | Orchestration | Kubernetes avec K3s | un vrai Kubernetes qui tient sur une seule machine |
 | Environnements | Kustomize | une base commune, et seulement les différences pour dev, recette et prod |
-| Cloud | Azure | offre étudiante gratuite |
+| Cloud | Azure (région Danemark) | offre étudiante gratuite, régions limitées |
 | Infrastructure | Terraform | crée le réseau, la machine et le disque, et peut tout détruire |
 | Configuration | Ansible | installe K3s et l'application, sans rien refaire si c'est déjà en place |
 | Métriques et alertes | Prometheus, Grafana, Alertmanager | les outils demandés par le cahier des charges |
@@ -71,7 +71,6 @@ Les images contiennent des failles « élevées » de leur système Linux, mais 
 
 ## 6. Ce qui reste
 
-- Créer le compte Azure, puis lancer `infra/fraudexa.sh creer`. Le code Terraform est valide, mais il n'a pas encore été lancé sur Azure.
 - Relier GitHub au serveur et montrer un déploiement complet jusqu'à la production.
 - Mesurer la disponibilité de 99,5 % sur plusieurs jours.
 

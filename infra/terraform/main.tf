@@ -12,6 +12,7 @@ terraform {
 
 provider "azurerm" {
   features {}
+  resource_provider_registrations = "none" # le script active seulement les services utiles
 }
 
 module "serveur" {

@@ -68,13 +68,15 @@
       changed_when: "'created' in r.stdout"
 
     - name: Adresse Slack des alertes
-      shell: >
-        kubectl -n monitoring get secret slack ||
-        kubectl -n monitoring create secret generic slack --from-literal=url="$SLACK"
+      shell: |
+        if [ -n "$SLACK" ] || ! kubectl -n monitoring get secret slack; then
+          kubectl -n monitoring create secret generic slack --from-literal=url="${SLACK:-http://localhost}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+        fi
       environment: {SLACK: "{{ slack }}"}
       no_log: true
       register: r
-      changed_when: "'created' in r.stdout"
+      changed_when: "'created' in r.stdout or 'configured' in r.stdout"
 
     # 3. Fraudexa et le monitoring
     - name: Copie des fichiers Kubernetes

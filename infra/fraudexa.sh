@@ -4,22 +4,24 @@
 #   bash infra/fraudexa.sh detruire
 # Facultatif : REGION (région Azure), TF_VAR_taille (machine), SLACK_URL (alertes).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
 
 # Sur le PC : se relancer dans la boîte à outils. Le volume garde la connexion Azure et la clé SSH.
 if [ -z "${BOITE:-}" ]; then
   export MSYS_NO_PATHCONV=1
-  docker build -q -t fraudexa-infra infra > /dev/null
-  exec docker run --rm -it -e BOITE=1 -e SLACK_URL -e REGION -e TF_VAR_taille -v "$(pwd -W 2>/dev/null || pwd):/projet" \
+  # Si Internet coupe pendant la construction, on reprend la boîte à outils déjà construite.
+  docker build -q -t fraudexa-infra . > /dev/null || docker image inspect fraudexa-infra > /dev/null
+  exec docker run --rm -i $([ -t 0 ] && echo -t) --dns 1.1.1.1 --dns 8.8.8.8 -e BOITE=1 -e SLACK_URL -e REGION -e TF_VAR_taille -v "$(cd .. && pwd -W 2>/dev/null || pwd):/projet" \
     -v fraudexa-infra:/root fraudexa-infra bash fraudexa.sh "${1:-}"
 fi
 
-REGION=${REGION:-francecentral}
+REGION=${REGION:-denmarkeast}
 az account show > /dev/null 2>&1 || az login --use-device-code > /dev/null
 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
 
 # Rangement de l'état Terraform, créé une seule fois. Azure le verrouille pendant chaque modification.
+for S in Storage Compute Network; do az provider register -n Microsoft.$S --wait; done
 STOCKAGE=fraudexa$(echo "$ARM_SUBSCRIPTION_ID" | sha256sum | cut -c1-12)
 az group create -n fraudexa-etat -l "$REGION" -o none
 az storage account show -n "$STOCKAGE" -g fraudexa-etat -o none 2>/dev/null ||
@@ -38,7 +40,7 @@ case "${1:-}" in
     mkdir -p acces
     until ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 "fraudexa@$ADRESSE" true 2>/dev/null; do sleep 5; done
     ansible-playbook -i "serveur," -e "ansible_host=$ADRESSE ansible_user=fraudexa" \
-      -e "slack=${SLACK_URL:-http://localhost}" ansible/site.yml
+      -e "slack=${SLACK_URL:-}" ansible/site.yml
     echo "Application : https://recette.$ADRESSE.nip.io et https://prod.$ADRESSE.nip.io"
     echo "Grafana     : https://grafana.$ADRESSE.nip.io (compte admin, mot de passe dans infra/acces/grafana.txt)" ;;
   detruire)

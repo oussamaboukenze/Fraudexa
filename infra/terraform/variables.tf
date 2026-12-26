@@ -1,6 +1,6 @@
 variable "region" {
-  description = "Région Azure"
-  default     = "francecentral"
+  description = "Région Azure, parmi celles permises par Azure for Students"
+  default     = "denmarkeast"
 }
 
 variable "taille" {

@@ -5,7 +5,6 @@ metadata:
   name: api
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/router.tls: "true"
 spec:
   rules:
     - host: fraudexa.localhost

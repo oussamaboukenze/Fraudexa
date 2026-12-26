@@ -62,6 +62,8 @@ $env:SLACK_URL = 'adresse du webhook Slack'
 La commande demande la connexion à Azure, crée le serveur, installe tout, puis affiche les adresses.
 La relancer ne change rien si tout est déjà en place.
 
+Azure for Students n'autorise que quelques régions. Le projet utilise `denmarkeast`. En cas de refus, choisir une autre région avec `$env:REGION`.
+
 Pour tout détruire et arrêter les frais :
 
 ```powershell
