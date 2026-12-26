@@ -22,6 +22,7 @@ explicable, des raisons et un conseil, avec du code simple à présenter à l'or
 - [Fichiers importants](#fichiers-importants)
 - [Branches et commits](#branches-et-commits)
 - [Vérifier](#vérifier)
+- [Pipeline](#pipeline)
 - [Licence](#licence)
 
 ## État
@@ -619,7 +620,10 @@ modele/
   comparer.py                     Mesure de l'application, avec ou sans modèle
   tests/                          Tests Python
 docker-compose.yml                API, modèle et PostgreSQL ensemble
-.github/workflows/ci.yml          Intégration continue : Python, Maven, Playwright et JAR
+.github/workflows/ci.yml          Pipeline : sécurité, tests, qualité et images
+qualite/securite.sh               Gitleaks, Semgrep et Trivy
+qualite/sonar.sh                  Analyse SonarQube et Quality Gate
+sonar-project.properties          Fichiers analysés par SonarQube
 LICENSE                            Licence MIT
 .env.example                      Variables d'environnement documentées
 ```
@@ -733,8 +737,7 @@ anciennes avec leurs signaux.
 
 Les contrastes ont été mesurés séparément de 320 à 1440 pixels ; ils ne font pas
 partie de la suite automatique. Aucun essai avec un lecteur d'écran réel n'a été fait.
-La CI GitHub Actions (`.github/workflows/ci.yml`) exécute les tests Python, `mvnw verify` puis les tests
-Playwright sur Ubuntu à chaque poussée sur `main` et à chaque demande de fusion.
+Les mêmes tests s'exécutent sur GitHub à chaque push : voir [Pipeline](#pipeline).
 
 Les tests utilisent H2 en mémoire et ne touchent pas à `api/data/`. Les 174 tests
 Java ont aussi réussi sur PostgreSQL 17, dans un conteneur temporaire, avec les migrations V1
@@ -753,6 +756,40 @@ redémarrage de l'application.
 
 Sous Windows, `verify` échoue avec `Unable to rename ... .jar` si l'application
 tourne encore depuis `target/` : l'arrêter avec `Ctrl+C` avant de reconstruire.
+
+## Pipeline
+
+GitHub Actions lance `.github/workflows/ci.yml` à chaque push et à chaque pull request.
+Une étape en échec arrête la suite : aucune image n'est alors publiée.
+
+| Étape | Outil | Échoue si |
+|---|---|---|
+| Secrets | Gitleaks | un mot de passe ou une clé est dans l'historique Git |
+| Code | Semgrep | un défaut de sécurité grave est trouvé dans le code |
+| Dépendances | Trivy | une bibliothèque ou un Dockerfile a une faille critique |
+| Tests Python | pytest | un test échoue ou la couverture est sous 80 % |
+| Tests Java et page web | JUnit, JaCoCo, Playwright | un test échoue ou la couverture est sous 80 % |
+| Qualité | SonarQube | la Quality Gate est rouge |
+| Images | Docker, Trivy | l'image contient une faille critique |
+
+Les tests Java passent sur PostgreSQL 17, puis sur H2. Depuis `develop` et `main`, les images
+contrôlées sont publiées dans le registre GitHub, avec le SHA du commit comme version :
+`ghcr.io/oussamaboukenze/fraudexa-api:<sha>` et `ghcr.io/oussamaboukenze/fraudexa-modele:<sha>`.
+
+Les contrôles se lancent aussi sur un poste, avec Docker et Bash (Git Bash sous Windows) :
+
+```bash
+bash qualite/securite.sh secrets
+bash qualite/securite.sh sast
+bash qualite/securite.sh dependances   # après une compilation Maven
+bash qualite/securite.sh image fraudexa-api:local
+bash qualite/sonar.sh   # après les tests Java et Python avec couverture
+```
+
+Avant SonarQube, dans `api/` : `mvnw verify`. Puis dans `modele/` : `python -m coverage run entrainer.py` et
+`python -m pytest --cov --cov-append --cov-report=xml`. SonarQube tourne dans un conteneur temporaire : il n'y a pas de compte à créer. Sa Quality Gate juge
+tout le code, pas seulement le code nouveau : couverture d'au moins 80 %, 3 % de lignes
+dupliquées au plus, et note A en fiabilité, sécurité et maintenabilité.
 
 ## Licence
 

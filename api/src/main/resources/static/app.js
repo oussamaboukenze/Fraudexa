@@ -187,7 +187,7 @@ async function envoyerAvis(correct) {
     // La désactivation du groupe a retiré le focus du bouton utilisé.
     document.querySelector(`[data-feedback="${correct}"]`).focus();
   }
-  if (reponse.ok) actualiserStatistiques();
+  if (reponse.ok) void actualiserStatistiques();
 }
 
 async function actualiserStatistiques() {
@@ -270,10 +270,11 @@ formulaire.addEventListener("submit", async evenement => {
   }
   await charger("/api/analyses", { method: "POST", body: JSON.stringify({ message: message.value }) },
     { 400: "Le message a été refusé. Vérifiez qu’il contient entre 1 et 1 000 caractères." });
-  actualiserStatistiques();
+  void actualiserStatistiques();
 });
 
 actualiserSaisie();
 bouton.disabled = false;
-actualiserStatistiques();
-ouvrirDepuisLien();
+// « void » : on n'attend pas la fin. appeler() traite déjà les erreurs du réseau.
+void actualiserStatistiques();
+void ouvrirDepuisLien();

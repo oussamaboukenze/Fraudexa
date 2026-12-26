@@ -1,55 +1,217 @@
 name: CI
 
+# Chaque push et chaque pull request. Les images ne sont publiées que depuis develop et main.
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
+# Moindre privilège : lecture seule, sauf pour le travail qui publie les images.
 permissions:
   contents: read
 
-jobs:
-  modele:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: modele
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: modele/requirements*.txt
-      - run: pip install -r requirements-dev.txt
-      - name: Entraînement et évaluation
-        run: python entrainer.py
-      - name: Tests Python
-        run: python -m pytest
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
-  verifier:
+# Les actions sont fixées par l'empreinte de leur commit : une étiquette, elle, peut être déplacée.
+jobs:
+  secrets:
+    name: Secrets (Gitleaks)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash qualite/securite.sh secrets
+
+  sast:
+    name: Code (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash qualite/securite.sh sast
+
+  dependances:
+    name: Dépendances (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
           cache-dependency-path: api/pom.xml
-      - uses: actions/setup-node@v4
+      - name: Bibliothèques Java
+        run: bash mvnw -B -ntp -q dependency:resolve
+        working-directory: api
+      - run: bash qualite/securite.sh dependances
+
+  modele:
+    name: Python, tests et couverture
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: modele
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "20"
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: modele/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Jeux publics gardés en cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: modele/donnees/externes
+          key: jeux-publics-${{ hashFiles('modele/donnees_externes.py') }}
+      - run: python telecharger.py
+      - name: Entraînement et évaluation
+        run: python -m coverage run entrainer.py
+      - name: Tests Python
+        run: python -m pytest --cov --cov-append --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapport-python
+          path: |
+            modele/coverage.xml
+            modele/evaluation.json
+
+  api:
+    name: Java, tests et couverture
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
+    # Base réservée à ce travail : elle disparaît avec lui.
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_DB: tests
+          POSTGRES_USER: tests
+          POSTGRES_PASSWORD: tests
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U tests" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
           cache: npm
           cache-dependency-path: api/package-lock.json
-      - name: Tests Java et construction du JAR
-        run: bash mvnw -B -ntp verify
-      - name: Dépendances et navigateur de test
+      - name: Tests sur PostgreSQL
+        run: bash mvnw -B -ntp test
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/tests
+          SPRING_DATASOURCE_USERNAME: tests
+          SPRING_DATASOURCE_PASSWORD: tests
+      - name: Tests sur H2, couverture et construction du JAR
+        run: bash mvnw -B -ntp clean verify
+      - name: Navigateur de test
         run: |
           npm ci
           npx playwright install --with-deps chromium
       - name: Tests navigateur
         run: npm run test:web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: rapport-java
+          path: |
+            api/target/site/jacoco/
+            api/target/surefire-reports/
+            api/target/fraudexa-*.jar
+            api/test-results/
+
+  qualite:
+    name: Qualité (SonarQube)
+    needs: [modele, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rapport-python
+          path: modele
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rapport-java
+          path: api
+      - run: bash qualite/sonar.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: rapport-sonarqube
+          path: api/target/sonar/rapport-*.json
+
+  images:
+    name: Image ${{ matrix.service }}
+    needs: [secrets, sast, dependances, qualite]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [api, modele]
+    env:
+      # Une image = un commit : on sait toujours quel code tourne, et vers quoi revenir.
+      IMAGE: ghcr.io/oussamaboukenze/fraudexa-${{ matrix.service }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Construction, sans publication
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.service }}
+          load: true
+          provenance: false
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Vulnérabilités de l'image (Trivy)
+        run: bash qualite/securite.sh image "$IMAGE"
+      - name: Connexion au registre
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publication de l'image contrôlée
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+        run: |
+          docker push "$IMAGE"
+          echo "Image publiée : \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
