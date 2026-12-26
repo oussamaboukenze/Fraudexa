@@ -1,0 +1,49 @@
+Serveur Azure (Danemark), créé par infra/fraudexa.sh creer, le 26/12/2026.
+
+Création :
+Apply complete! Resources: 8 added, 0 changed, 0 destroyed.
+serveur                    : ok=17   changed=13   unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+Deuxième lancement :
+No changes. Your infrastructure matches the configuration.
+
+$ kubectl get nodes
+NAME       STATUS   ROLES           AGE   VERSION
+fraudexa   Ready    control-plane   22m   v1.37.4+k3s1
+
+$ kubectl -n dev get pods,hpa
+NAME                          READY   STATUS    RESTARTS      AGE
+pod/api-bd459c974-zjjzj       1/1     Running   1 (19m ago)   20m
+pod/db-0                      1/1     Running   0             20m
+pod/modele-75597689c4-qjv2c   1/1     Running   0             20m
+
+NAME                                      REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: 2%/70%   1         3         1          20m
+
+$ kubectl -n recette get pods,hpa
+NAME                          READY   STATUS    RESTARTS      AGE
+pod/api-bd459c974-n9pqc       1/1     Running   1 (19m ago)   20m
+pod/db-0                      1/1     Running   0             20m
+pod/modele-75597689c4-tl22h   1/1     Running   0             20m
+
+NAME                                      REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: 2%/70%   1         3         1          20m
+
+$ kubectl -n prod get pods,hpa
+NAME                          READY   STATUS    RESTARTS      AGE
+pod/api-bd459c974-4622p       1/1     Running   1 (19m ago)   19m
+pod/api-bd459c974-fqr2c       1/1     Running   1 (18m ago)   19m
+pod/db-0                      1/1     Running   0             19m
+pod/modele-75597689c4-hfvg7   1/1     Running   0             19m
+
+NAME                                      REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: 1%/70%   2         4         2          19m
+
+$ kubectl -n monitoring get pods
+NAME                                                     READY   STATUS    RESTARTS   AGE
+alertmanager-prometheus-kube-prometheus-alertmanager-0   2/2     Running   0          17m
+alloy-758fd589ff-78gzg                                   1/1     Running   0          19m
+loki-0                                                   2/2     Running   0          19m
+prometheus-grafana-66b55fbf8d-n6c29                      3/3     Running   0          18m
+prometheus-kube-prometheus-operator-5d56bcf5dd-v5rsv     1/1     Running   0          18m
+prometheus-kube-state-metrics-6bb4657944-4rt8w           1/1     Running   0          18m
+prometheus-prometheus-kube-prometheus-prometheus-0       2/2     Running   0          17m
